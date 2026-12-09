@@ -20,7 +20,7 @@ final class ExportControllerProvider
         argument: null,
         retry: null,
         name: r'exportControllerProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -33,7 +33,7 @@ final class ExportControllerProvider
   ExportController create() => ExportController();
 }
 
-String _$exportControllerHash() => r'd81125818e1fc3063e722bb8db4045e754265afe';
+String _$exportControllerHash() => r'cd6d99fb7cf61fa5e76f07f3c58aeb87eca40eb9';
 
 abstract class _$ExportController extends $AsyncNotifier<void> {
   FutureOr<void> build();

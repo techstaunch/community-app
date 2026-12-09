@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import '../../../theme/app_theme.dart';
 import 'package:community_connect/src/common_widgets/translated_text.dart';
+import 'package:community_connect/src/utils/responsive_ext.dart';
 
 class OnboardingScreen extends HookConsumerWidget {
   const OnboardingScreen({super.key});
@@ -19,19 +20,19 @@ class OnboardingScreen extends HookConsumerWidget {
         title: 'Know Your Roots',
         description:
             'Map your complete family tree across generations. Add ancestors, siblings, in-laws and connect to their profiles.',
-        emojiArt: '👨‍👩‍👧‍👦',
+        imageAsset: 'assets/images/onboarding_roots.png',
       ),
       _OnboardPageData(
         title: 'Find & Connect',
         description:
             'Search members by name, gotra, or profession. Exchange biodata for marriage alliances within your samaj.',
-        emojiArt: '🤝',
+        imageAsset: 'assets/images/onboarding_connect.png',
       ),
       _OnboardPageData(
         title: 'Grow Together',
         description:
             'Discover businesses and professionals within your samaj. Network for career and business opportunities.',
-        emojiArt: '💼',
+        imageAsset: 'assets/images/onboarding_grow.png',
       ),
     ];
 
@@ -48,10 +49,10 @@ class OnboardingScreen extends HookConsumerWidget {
                 final page = pages[index];
                 return Column(
                   children: [
-                    _AnimatedHeroSection(emojiArt: page.emojiArt),
+                    _AnimatedHeroSection(imageAsset: page.imageAsset),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.all(36.0),
+                        padding: EdgeInsets.all(36.w),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -62,7 +63,7 @@ class OnboardingScreen extends HookConsumerWidget {
                                   .displayMedium
                                   ?.copyWith(color: AppColors.indigo),
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             TranslatedText(
                               page.description,
                               style: Theme.of(
@@ -79,7 +80,7 @@ class OnboardingScreen extends HookConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 36.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -87,23 +88,23 @@ class OnboardingScreen extends HookConsumerWidget {
                   onPressed: () {
                     context.go('/login');
                   },
-                  child: const TranslatedText(
+                  child: TranslatedText(
                     'Skip',
-                    style: TextStyle(color: AppColors.textMuted),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 14.sp),
                   ),
                 ),
                 Row(
                   children: List.generate(
                     pages.length,
                     (index) => Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: currentPage.value == index ? 20 : 6,
-                      height: 6,
+                      margin: EdgeInsets.symmetric(horizontal: 3.w),
+                      width: currentPage.value == index ? 20.w : 6.w,
+                      height: 6.h,
                       decoration: BoxDecoration(
                         color: currentPage.value == index
                             ? AppColors.orange
                             : AppColors.border,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(3.r),
                       ),
                     ),
                   ),
@@ -120,12 +121,12 @@ class OnboardingScreen extends HookConsumerWidget {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.w,
+                      vertical: 12.h,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(10.r),
                     ),
                   ),
                   child: TranslatedText(
@@ -148,8 +149,8 @@ class OnboardingScreen extends HookConsumerWidget {
 /// the animation controller lifecycle is managed correctly on real devices
 /// in both debug and release builds.
 class _AnimatedHeroSection extends StatefulWidget {
-  final String emojiArt;
-  const _AnimatedHeroSection({required this.emojiArt});
+  final String imageAsset;
+  const _AnimatedHeroSection({required this.imageAsset});
 
   @override
   State<_AnimatedHeroSection> createState() => _AnimatedHeroSectionState();
@@ -181,7 +182,7 @@ class _AnimatedHeroSectionState extends State<_AnimatedHeroSection>
       builder: (context, child) {
         final v = _controller.value;
         return Container(
-          height: 300,
+          height: 300.h,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               // Move the gradient start/end points significantly to create a "sweeping" or "breathing" effect
@@ -193,22 +194,38 @@ class _AnimatedHeroSectionState extends State<_AnimatedHeroSection>
                 Color.lerp(AppColors.orangeDark, AppColors.orange, v)!,
               ],
             ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(36),
-              bottomRight: Radius.circular(36),
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(36.r),
+              bottomRight: Radius.circular(36.r),
             ),
           ),
           child: Stack(
             children: [
-              // Main emoji with gentle float + subtle scale pulse
+              // Main illustration with gentle float + subtle scale pulse
               Center(
                 child: Transform.translate(
                   offset: Offset(0, -12 + (v * 24)),
                   child: Transform.scale(
-                    scale: 1.0 + (math.sin(v * math.pi) * 0.08),
-                    child: Text(
-                      widget.emojiArt,
-                      style: const TextStyle(fontSize: 80),
+                    scale: 1.0 + (math.sin(v * math.pi) * 0.04),
+                    child: Container(
+                      width: 180.r,
+                      height: 180.r,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 20,
+                            offset: Offset(0, 10),
+                          )
+                        ]
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          widget.imageAsset,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -224,11 +241,11 @@ class _AnimatedHeroSectionState extends State<_AnimatedHeroSection>
 class _OnboardPageData {
   final String title;
   final String description;
-  final String emojiArt;
+  final String imageAsset;
 
   _OnboardPageData({
     required this.title,
     required this.description,
-    required this.emojiArt,
+    required this.imageAsset,
   });
 }

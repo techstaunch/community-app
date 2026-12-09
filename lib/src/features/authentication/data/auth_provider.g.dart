@@ -20,7 +20,7 @@ final class AuthControllerProvider
         argument: null,
         retry: null,
         name: r'authControllerProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -41,7 +41,7 @@ final class AuthControllerProvider
   }
 }
 
-String _$authControllerHash() => r'06ac87ae5726a1562f65a7c41a038280ed14dfa5';
+String _$authControllerHash() => r'18f6e5b0bfaf4b094391037597a3f7742d5ea891';
 
 abstract class _$AuthController extends $Notifier<AuthState> {
   AuthState build();

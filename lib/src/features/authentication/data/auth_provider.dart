@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'auth_repository.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../home/data/home_provider.dart';
+import '../../profile/data/profile_provider.dart';
+import '../../community/data/community_provider.dart';
 
 part 'auth_provider.g.dart';
 
@@ -10,6 +13,7 @@ enum AuthState { unauthenticated, loading, onboarding, pendingVerification, veri
 @Riverpod(keepAlive: true)
 class AuthController extends _$AuthController {
   String? currentMobileNumber;
+  String? currentPurpose;
   Timer? _refreshTimer;
 
   @override
@@ -24,9 +28,23 @@ class AuthController extends _$AuthController {
     return AuthState.loading;
   }
 
+  Future<void> _preloadHomeData() async {
+    try {
+      final profile = await ref.read(profileControllerProvider.future);
+      if (profile?.isApproved == true) {
+        await Future.wait([
+          ref.read(recentMembersProvider.future).catchError((_) => []),
+          ref.read(notificationsControllerProvider.future).catchError((_) => []),
+          ref.read(myCommunitiesControllerProvider.future).catchError((_) => []),
+        ]);
+      }
+    } catch (_) {}
+  }
+
   Future<void> checkAuthStatus() async {
     final token = await ref.read(authStorageProvider.notifier).getAccessToken();
     if (token != null) {
+      await _preloadHomeData();
       state = AuthState.verified;
       _startPeriodicRefresh();
     } else {
@@ -36,8 +54,8 @@ class AuthController extends _$AuthController {
 
   void _startPeriodicRefresh() {
     _refreshTimer?.cancel();
-    // Refresh token every 5 minutes
-    _refreshTimer = Timer.periodic(const Duration(minutes: 5), (_) async {
+    // Refresh token every 15 minutes
+    _refreshTimer = Timer.periodic(const Duration(minutes: 15), (_) async {
       try {
         final repo = ref.read(authRepositoryProvider);
         final refreshToken = await ref.read(authStorageProvider.notifier).getRefreshToken();
@@ -59,19 +77,24 @@ class AuthController extends _$AuthController {
     });
   }
 
-  Future<void> requestOtp(String mobileNumber) async {
+  Future<void> requestOtp(String mobileNumber, {String? purpose}) async {
     currentMobileNumber = mobileNumber;
+    if (purpose != null) {
+      currentPurpose = purpose;
+    }
     state = AuthState.loading;
     try {
       final repo = ref.read(authRepositoryProvider);
-      final response = await repo.requestOtp(mobileNumber);
+      final response = await repo.requestOtp(mobileNumber, purpose: currentPurpose ?? 'Login');
       if (response.success) {
         state = AuthState.pendingVerification;
       } else {
         state = AuthState.error;
+        throw Exception(response.message);
       }
     } catch (e) {
       state = AuthState.error;
+      rethrow;
     }
   }
 
@@ -79,7 +102,7 @@ class AuthController extends _$AuthController {
     state = AuthState.loading;
     try {
       final repo = ref.read(authRepositoryProvider);
-      final response = await repo.verifyOtp(mobileNumber, code);
+      final response = await repo.verifyOtp(mobileNumber, code, purpose: currentPurpose ?? 'Login');
       
       if (response.success && response.data != null) {
         // Save tokens
@@ -88,29 +111,64 @@ class AuthController extends _$AuthController {
           refreshToken: response.data!.refreshToken!,
         );
         
-        if (response.data!.isNewUser == true) {
+        if (response.data!.isNewUser == true || currentPurpose == 'Registration') {
           state = AuthState.onboarding;
         } else {
+          await _preloadHomeData();
           state = AuthState.verified;
           _startPeriodicRefresh();
         }
       } else {
         state = AuthState.error;
+        throw Exception(response.message);
       }
     } catch (e) {
       state = AuthState.error;
+      rethrow;
     }
+  }
+
+  void resetToLogin() {
+    currentMobileNumber = null;
+    currentPurpose = null;
+    state = AuthState.unauthenticated;
+  }
+
+  void completeOnboarding() async {
+    await _preloadHomeData();
+    state = AuthState.verified;
+    _startPeriodicRefresh();
   }
 
   Future<void> logout() async {
     _refreshTimer?.cancel();
     try {
       final repo = ref.read(authRepositoryProvider);
-      await repo.logout();
+      final refreshToken = await ref.read(authStorageProvider.notifier).getRefreshToken();
+      if (refreshToken != null) {
+        await repo.logout(refreshToken);
+      }
     } catch (_) {} // Ignore logout errors
     finally {
       await ref.read(authStorageProvider.notifier).clearTokens();
       state = AuthState.unauthenticated;
+      ref.invalidate(recentMembersProvider);
+      ref.invalidate(profileControllerProvider);
+      ref.invalidate(notificationsControllerProvider);
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    _refreshTimer?.cancel();
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      await repo.deleteAccount();
+    } finally {
+      await ref.read(authStorageProvider.notifier).clearTokens();
+      state = AuthState.unauthenticated;
+      ref.invalidate(recentMembersProvider);
+      ref.invalidate(profileControllerProvider);
+      ref.invalidate(notificationsControllerProvider);
     }
   }
 }

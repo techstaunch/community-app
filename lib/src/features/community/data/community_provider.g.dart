@@ -34,7 +34,7 @@ final class MyCommunitiesControllerProvider
 }
 
 String _$myCommunitiesControllerHash() =>
-    r'1086cb0d6395c8066142b2912766060ff97aaf46';
+    r'd95dcc75b36ad0d5f5059ae90c41baf463760e3e';
 
 abstract class _$MyCommunitiesController
     extends $AsyncNotifier<List<Community>> {
@@ -54,3 +54,38 @@ abstract class _$MyCommunitiesController
     return element.handleCreate(ref, build);
   }
 }
+
+@ProviderFor(currentUserMembershipStatus)
+final currentUserMembershipStatusProvider =
+    CurrentUserMembershipStatusProvider._();
+
+final class CurrentUserMembershipStatusProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
+    with $FutureModifier<String>, $FutureProvider<String> {
+  CurrentUserMembershipStatusProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentUserMembershipStatusProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentUserMembershipStatusHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String> create(Ref ref) {
+    return currentUserMembershipStatus(ref);
+  }
+}
+
+String _$currentUserMembershipStatusHash() =>
+    r'8b0c9bf96a450306759cac5aeab2435b069716ff';
