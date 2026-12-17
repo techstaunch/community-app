@@ -185,6 +185,15 @@ void main() {
       await tester.tap(brotherItem);
       await tester.pumpAndSettle();
 
+      // Marital Status is required
+      final maritalDropdown = find.text('Select Marital Status');
+      await tester.ensureVisible(maritalDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(maritalDropdown, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unmarried').last);
+      await tester.pumpAndSettle();
+
       // Tap 'Save & Add'
       final saveBtn = find.text('Save & Add');
       await tester.ensureVisible(saveBtn);
@@ -198,6 +207,7 @@ void main() {
       expect(familyController.submittedData!['linkedMobile'], '9876543210');
       expect(familyController.submittedData!['relationshipType'], 'Brother');
       expect(familyController.submittedData!['gender'], 'Male');
+      expect(familyController.submittedData!['maritalStatus'], 'Unmarried');
       expect(familyController.submittedData!['isDeceased'], false);
     });
   });

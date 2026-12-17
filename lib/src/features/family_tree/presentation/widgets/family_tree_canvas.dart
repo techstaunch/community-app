@@ -1186,7 +1186,11 @@ class FamilyTreeCanvas extends HookWidget {
     final relLower = relation.toLowerCase();
     final genderLower = (node.gender ?? '').toLowerCase();
 
-    if (relLower.contains('grand') ||
+    // Grandparents only: grandson, granddaughter and great-grandchildren
+    // also contain "grand" but are young.
+    if (relLower.contains('grandfather') ||
+        relLower.contains('grandmother') ||
+        relLower.contains('grandparent') ||
         relLower == 'father' ||
         relLower == 'mother' ||
         relLower.contains('in_law') ||

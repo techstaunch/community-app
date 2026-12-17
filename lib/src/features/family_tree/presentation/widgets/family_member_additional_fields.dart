@@ -188,10 +188,18 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
   final Map<String, TextEditingController> controllers;
   final String gender;
 
+  /// Hidden when the parent form already shows Marital Status itself.
+  final bool showMaritalStatus;
+
+  /// Hidden when the parent form already shows Different Surname itself.
+  final bool showDifferentSurname;
+
   const FamilyMemberAdditionalFields({
     super.key,
     required this.controllers,
     required this.gender,
+    this.showMaritalStatus = true,
+    this.showDifferentSurname = true,
   });
 
   static const _labels = <String, String>{
@@ -333,17 +341,20 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
           _input('Alias / Pet Name', controllers['aliasName']!),
         ),
         SizedBox(height: 16.h),
-        OptionDropdownField(
-          label: 'Marital Status',
-          hint: 'Select Marital Status',
-          options: kMaritalStatuses,
-          controller: controllers['maritalStatus']!,
-        ),
-        SizedBox(height: 16.h),
-        if (showsDifferentSurname(
-          gender,
-          controllers['maritalStatus']!.text,
-        )) ...[
+        if (showMaritalStatus) ...[
+          OptionDropdownField(
+            label: 'Marital Status',
+            hint: 'Select Marital Status',
+            options: kMaritalStatuses,
+            controller: controllers['maritalStatus']!,
+          ),
+          SizedBox(height: 16.h),
+        ],
+        if (showDifferentSurname &&
+            showsDifferentSurname(
+              gender,
+              controllers['maritalStatus']!.text,
+            )) ...[
           LabeledTextField(
             label: 'Different Surname',
             tooltip: SurnameTooltips.differentSurname,

@@ -18,6 +18,7 @@ import '../data/family_repository.dart';
 import '../data/family_models.dart';
 import '../../community/data/community_provider.dart';
 import '../../profile/data/profile_provider.dart';
+import '../../profile/data/profile_options.dart';
 import '../../search/data/search_models.dart';
 import '../../search/data/search_repository.dart';
 import 'package:community_connect/src/utils/responsive_ext.dart';
@@ -114,6 +115,7 @@ class AddFamilyScreen extends HookConsumerWidget {
     final additionType = useState<String>('new'); // 'new' or 'existing'
     final isLinked = useState(false);
     final isDeceased = useState(false);
+    useListenable(additionalControllers['maritalStatus']!);
     final linkedUserId = useState<String?>(null);
     final linkedMobile = useState<String?>(null);
     final debounceTimer = useRef<Timer?>(null);
@@ -960,6 +962,30 @@ class AddFamilyScreen extends HookConsumerWidget {
                     ),
                     SizedBox(height: 16.h),
 
+                    OptionDropdownField(
+                      label: 'Marital Status *',
+                      hint: 'Select Marital Status',
+                      options: kMaritalStatuses,
+                      controller: additionalControllers['maritalStatus']!,
+                    ),
+                    SizedBox(height: 16.h),
+                    if (showsDifferentSurname(
+                      gender.value,
+                      additionalControllers['maritalStatus']!.text,
+                    )) ...[
+                      LabeledTextField(
+                        label:
+                            additionalControllers['maritalStatus']!.text ==
+                                'Married'
+                            ? 'Different Surname *'
+                            : 'Different Surname',
+                        tooltip: SurnameTooltips.differentSurname,
+                        controller: additionalControllers['differentSurname']!,
+                        hintText: 'Enter different surname',
+                      ),
+                      SizedBox(height: 16.h),
+                    ],
+
                     CustomDatePickerField(
                       label: 'Date of Birth (Optional)',
                       hintText: 'YYYY-MM-DD',
@@ -984,6 +1010,8 @@ class AddFamilyScreen extends HookConsumerWidget {
                       FamilyMemberAdditionalFields(
                         controllers: additionalControllers,
                         gender: gender.value,
+                        showMaritalStatus: false,
+                        showDifferentSurname: false,
                       ),
                     SizedBox(height: 32.h),
                     isLoading
@@ -1008,6 +1036,28 @@ class AddFamilyScreen extends HookConsumerWidget {
                               if (name.length < 2) {
                                 AppMessenger.showInfo(
                                   'Full Name must be at least 2 characters.',
+                                );
+                                return;
+                              }
+                              if (!kMaritalStatuses.contains(
+                                additionalControllers['maritalStatus']!.text
+                                    .trim(),
+                              )) {
+                                AppMessenger.showInfo(
+                                  'Please select a Marital Status.',
+                                );
+                                return;
+                              }
+                              if (gender.value == 'Female' &&
+                                  additionalControllers['maritalStatus']!.text
+                                          .trim() ==
+                                      'Married' &&
+                                  additionalControllers['differentSurname']!
+                                      .text
+                                      .trim()
+                                      .isEmpty) {
+                                AppMessenger.showInfo(
+                                  'Different Surname is required for married women.',
                                 );
                                 return;
                               }
