@@ -309,7 +309,7 @@ $AuthDataCopyWith<$Res>? get data {
 /// @nodoc
 mixin _$AuthData {
 
- String? get accessToken; String? get refreshToken; bool? get isNewUser; bool? get isApproved; String? get membershipStatus;
+ String? get accessToken; String? get refreshToken; bool? get isNewUser; bool? get isApproved; String? get membershipStatus; int? get expiresInSeconds; int? get resendAfterSeconds;
 /// Create a copy of AuthData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -322,16 +322,16 @@ $AuthDataCopyWith<AuthData> get copyWith => _$AuthDataCopyWithImpl<AuthData>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthData&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.isNewUser, isNewUser) || other.isNewUser == isNewUser)&&(identical(other.isApproved, isApproved) || other.isApproved == isApproved)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthData&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.isNewUser, isNewUser) || other.isNewUser == isNewUser)&&(identical(other.isApproved, isApproved) || other.isApproved == isApproved)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus)&&(identical(other.expiresInSeconds, expiresInSeconds) || other.expiresInSeconds == expiresInSeconds)&&(identical(other.resendAfterSeconds, resendAfterSeconds) || other.resendAfterSeconds == resendAfterSeconds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,isNewUser,isApproved,membershipStatus);
+int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,isNewUser,isApproved,membershipStatus,expiresInSeconds,resendAfterSeconds);
 
 @override
 String toString() {
-  return 'AuthData(accessToken: $accessToken, refreshToken: $refreshToken, isNewUser: $isNewUser, isApproved: $isApproved, membershipStatus: $membershipStatus)';
+  return 'AuthData(accessToken: $accessToken, refreshToken: $refreshToken, isNewUser: $isNewUser, isApproved: $isApproved, membershipStatus: $membershipStatus, expiresInSeconds: $expiresInSeconds, resendAfterSeconds: $resendAfterSeconds)';
 }
 
 
@@ -342,7 +342,7 @@ abstract mixin class $AuthDataCopyWith<$Res>  {
   factory $AuthDataCopyWith(AuthData value, $Res Function(AuthData) _then) = _$AuthDataCopyWithImpl;
 @useResult
 $Res call({
- String? accessToken, String? refreshToken, bool? isNewUser, bool? isApproved, String? membershipStatus
+ String? accessToken, String? refreshToken, bool? isNewUser, bool? isApproved, String? membershipStatus, int? expiresInSeconds, int? resendAfterSeconds
 });
 
 
@@ -359,14 +359,16 @@ class _$AuthDataCopyWithImpl<$Res>
 
 /// Create a copy of AuthData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,Object? isNewUser = freezed,Object? isApproved = freezed,Object? membershipStatus = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,Object? isNewUser = freezed,Object? isApproved = freezed,Object? membershipStatus = freezed,Object? expiresInSeconds = freezed,Object? resendAfterSeconds = freezed,}) {
   return _then(AuthData(
 accessToken: freezed == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String?,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String?,isNewUser: freezed == isNewUser ? _self.isNewUser : isNewUser // ignore: cast_nullable_to_non_nullable
 as bool?,isApproved: freezed == isApproved ? _self.isApproved : isApproved // ignore: cast_nullable_to_non_nullable
 as bool?,membershipStatus: freezed == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,expiresInSeconds: freezed == expiresInSeconds ? _self.expiresInSeconds : expiresInSeconds // ignore: cast_nullable_to_non_nullable
+as int?,resendAfterSeconds: freezed == resendAfterSeconds ? _self.resendAfterSeconds : resendAfterSeconds // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -451,10 +453,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus,  int? expiresInSeconds,  int? resendAfterSeconds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthData() when $default != null:
-return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus);case _:
+return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus,_that.expiresInSeconds,_that.resendAfterSeconds);case _:
   return orElse();
 
 }
@@ -472,10 +474,10 @@ return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApp
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus,  int? expiresInSeconds,  int? resendAfterSeconds)  $default,) {final _that = this;
 switch (_that) {
 case _AuthData():
-return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus);case _:
+return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus,_that.expiresInSeconds,_that.resendAfterSeconds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -492,10 +494,10 @@ return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApp
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? accessToken,  String? refreshToken,  bool? isNewUser,  bool? isApproved,  String? membershipStatus,  int? expiresInSeconds,  int? resendAfterSeconds)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthData() when $default != null:
-return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus);case _:
+return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApproved,_that.membershipStatus,_that.expiresInSeconds,_that.resendAfterSeconds);case _:
   return null;
 
 }
@@ -507,7 +509,7 @@ return $default(_that.accessToken,_that.refreshToken,_that.isNewUser,_that.isApp
 @JsonSerializable()
 
 class _AuthData implements AuthData {
-  const _AuthData({this.accessToken, this.refreshToken, this.isNewUser, this.isApproved, this.membershipStatus});
+  const _AuthData({this.accessToken, this.refreshToken, this.isNewUser, this.isApproved, this.membershipStatus, this.expiresInSeconds, this.resendAfterSeconds});
   factory _AuthData.fromJson(Map<String, dynamic> json) => _$AuthDataFromJson(json);
 
 @override final  String? accessToken;
@@ -515,6 +517,8 @@ class _AuthData implements AuthData {
 @override final  bool? isNewUser;
 @override final  bool? isApproved;
 @override final  String? membershipStatus;
+@override final  int? expiresInSeconds;
+@override final  int? resendAfterSeconds;
 
 /// Create a copy of AuthData
 /// with the given fields replaced by the non-null parameter values.
@@ -529,16 +533,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthData&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.isNewUser, isNewUser) || other.isNewUser == isNewUser)&&(identical(other.isApproved, isApproved) || other.isApproved == isApproved)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthData&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.isNewUser, isNewUser) || other.isNewUser == isNewUser)&&(identical(other.isApproved, isApproved) || other.isApproved == isApproved)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus)&&(identical(other.expiresInSeconds, expiresInSeconds) || other.expiresInSeconds == expiresInSeconds)&&(identical(other.resendAfterSeconds, resendAfterSeconds) || other.resendAfterSeconds == resendAfterSeconds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,isNewUser,isApproved,membershipStatus);
+int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,isNewUser,isApproved,membershipStatus,expiresInSeconds,resendAfterSeconds);
 
 @override
 String toString() {
-  return 'AuthData(accessToken: $accessToken, refreshToken: $refreshToken, isNewUser: $isNewUser, isApproved: $isApproved, membershipStatus: $membershipStatus)';
+  return 'AuthData(accessToken: $accessToken, refreshToken: $refreshToken, isNewUser: $isNewUser, isApproved: $isApproved, membershipStatus: $membershipStatus, expiresInSeconds: $expiresInSeconds, resendAfterSeconds: $resendAfterSeconds)';
 }
 
 
@@ -549,7 +553,7 @@ abstract mixin class _$AuthDataCopyWith<$Res> implements $AuthDataCopyWith<$Res>
   factory _$AuthDataCopyWith(_AuthData value, $Res Function(_AuthData) _then) = __$AuthDataCopyWithImpl;
 @override @useResult
 $Res call({
- String? accessToken, String? refreshToken, bool? isNewUser, bool? isApproved, String? membershipStatus
+ String? accessToken, String? refreshToken, bool? isNewUser, bool? isApproved, String? membershipStatus, int? expiresInSeconds, int? resendAfterSeconds
 });
 
 
@@ -566,14 +570,16 @@ class __$AuthDataCopyWithImpl<$Res>
 
 /// Create a copy of AuthData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,Object? isNewUser = freezed,Object? isApproved = freezed,Object? membershipStatus = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,Object? isNewUser = freezed,Object? isApproved = freezed,Object? membershipStatus = freezed,Object? expiresInSeconds = freezed,Object? resendAfterSeconds = freezed,}) {
   return _then(_AuthData(
 accessToken: freezed == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String?,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String?,isNewUser: freezed == isNewUser ? _self.isNewUser : isNewUser // ignore: cast_nullable_to_non_nullable
 as bool?,isApproved: freezed == isApproved ? _self.isApproved : isApproved // ignore: cast_nullable_to_non_nullable
 as bool?,membershipStatus: freezed == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,expiresInSeconds: freezed == expiresInSeconds ? _self.expiresInSeconds : expiresInSeconds // ignore: cast_nullable_to_non_nullable
+as int?,resendAfterSeconds: freezed == resendAfterSeconds ? _self.resendAfterSeconds : resendAfterSeconds // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

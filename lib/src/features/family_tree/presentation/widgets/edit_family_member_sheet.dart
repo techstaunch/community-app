@@ -328,7 +328,12 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+                                    final XFile? image = await picker.pickImage(
+ source: ImageSource.camera,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null && node.id != null) {
                                       final bytes = await image.readAsBytes();
                                       localPhotoBytes.value = bytes;
@@ -348,7 +353,12 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+                                    final XFile? image = await picker.pickImage(
+ source: ImageSource.gallery,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null && node.id != null) {
                                       final bytes = await image.readAsBytes();
                                       localPhotoBytes.value = bytes;
@@ -659,6 +669,7 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                 onTap: () async {
                   final picked = await showDatePicker(
                     context: context,
+                    initialEntryMode: DatePickerEntryMode.calendarOnly,
                     initialDate: selectedDob.value ?? DateTime(1995, 1, 1),
                     firstDate: DateTime(1900),
                     lastDate: DateTime.now(),

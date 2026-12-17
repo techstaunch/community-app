@@ -398,11 +398,13 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
         SizedBox(height: 16.h),
         _buildRow(
           _input('Disability', controllers['disability']!),
-          _dropdown('Manglik', controllers['manglik']!, const [
-            'Yes',
-            'No',
-            "Don't Know",
-          ], 'Select Manglik Status'),
+          _dropdown(
+            'Manglik',
+            controllers['manglik']!,
+            kManglikOptions.keys.toList(),
+            'Select Manglik Status',
+            labels: kManglikOptions,
+          ),
         ),
         SizedBox(height: 16.h),
         LabeledTextField(
@@ -766,8 +768,9 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
     String label,
     TextEditingController controller,
     List<String> values,
-    String hint,
-  ) => Column(
+    String hint, {
+    Map<String, String> labels = const {},
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       TranslatedText(
@@ -785,7 +788,10 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
         items: values
             .map(
               (value) =>
-                  DropdownMenuItem(value: value, child: TranslatedText(value)),
+                  DropdownMenuItem(
+                    value: value,
+                    child: TranslatedText(labels[value] ?? value),
+                  ),
             )
             .toList(),
         onChanged: (value) => controller.text = value ?? '',

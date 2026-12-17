@@ -14,6 +14,12 @@ enum AuthState { unauthenticated, loading, onboarding, pendingVerification, veri
 class AuthController extends _$AuthController {
   String? currentMobileNumber;
   String? currentPurpose;
+
+  /// Seconds before the user may ask for another OTP, from the last request.
+  int resendAfterSeconds = 30;
+
+  /// Seconds the last OTP stays valid.
+  int otpExpiresInSeconds = 300;
   Timer? _refreshTimer;
 
   @override
@@ -87,6 +93,8 @@ class AuthController extends _$AuthController {
       final repo = ref.read(authRepositoryProvider);
       final response = await repo.requestOtp(mobileNumber, purpose: currentPurpose ?? 'Login');
       if (response.success) {
+        resendAfterSeconds = response.data?.resendAfterSeconds ?? 30;
+        otpExpiresInSeconds = response.data?.expiresInSeconds ?? 300;
         state = AuthState.pendingVerification;
       } else {
         state = AuthState.error;

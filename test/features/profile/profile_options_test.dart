@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:community_connect/src/core/network/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:community_connect/src/common_widgets/profile_form_fields.dart';
@@ -84,5 +87,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.text, 'Valsad');
     expect(find.text(kOthersOption), findsOneWidget);
+  });
+
+  group('backend option lists', () {
+    Dio dioReturning(Map<String, dynamic> body, {int status = 200}) {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => status == 200
+              ? handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    data: jsonDecode(jsonEncode(body)),
+                  ),
+                )
+              : handler.reject(
+                  DioException(requestOptions: options),
+                ),
+        ),
+      );
+      return dio;
+    }
+
+    test('gotras read gotraNames and drop the backend Other entry', () async {
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(
+            dioReturning({
+              'data': {
+                'gotraNames': ['Mehta', 'Kothari', 'Other'],
+              },
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(await container.read(gotraListProvider.future), [
+        'Mehta',
+        'Kothari',
+      ]);
+    });
+
+    test('streets read streetNames, keep backend order', () async {
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(
+            dioReturning({
+              'data': {
+                'streetNames': ['Maila Vas', 'Rajawaton Ka Vas', 'Other'],
+              },
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(await container.read(streetListProvider.future), [
+        'Maila Vas',
+        'Rajawaton Ka Vas',
+      ]);
+    });
+
+    test('request failure falls back', () async {
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(dioReturning({}, status: 500)),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(await container.read(streetListProvider.future), isEmpty);
+    });
   });
 }

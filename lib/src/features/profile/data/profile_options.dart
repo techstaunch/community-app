@@ -6,10 +6,18 @@ import 'profile_models.dart';
 
 const kOthersOption = 'Others';
 
+/// Stored value -> label shown to the user.
+const kManglikOptions = {
+  'No': 'Non-Manglik (No)',
+  'Yes': 'Manglik (Yes)',
+  'Anshik': 'Anshik Manglik',
+  "Don't Know": "Don't Know / Not Sure",
+};
+
 const kMaritalStatuses = ['Married', 'Unmarried', 'Divorced', 'Widowed'];
 
-/// Used until the admin-managed list loads, or if the request fails.
-const kFallbackNativeVillages = ['Ghanera'];
+/// The backend has no native village list endpoint yet.
+const kNativeVillages = ['Ghanera'];
 
 bool isStreetNameRequired(String village) =>
     village.trim().toLowerCase() == 'ghanera';
@@ -46,19 +54,23 @@ bool showsDifferentSurname(String? gender, String? maritalStatus) =>
   return (first: rest, last: last);
 }
 
+/// Reads an option list from either a bare list or the backend's
+/// `{ <listKey>: [names], <itemsKey>: [{name, isOther}] }` shape. The
+/// backend's own "Other" entry is dropped: the form adds its Others option.
 Future<List<String>> _fetchOptions(
   Dio dio,
   String endpoint,
+  String namesKey,
   List<String> fallback,
 ) async {
   try {
     final response = await dio.get(endpoint);
     final data = response.data['data'];
-    if (data is List) {
-      final names = data
+    final raw = data is Map ? data[namesKey] : data;
+    if (raw is List) {
+      final names = raw
           .map((e) => (e is Map ? e['name'] : e)?.toString().trim() ?? '')
-          .where((e) => e.isNotEmpty && e != kOthersOption)
-          .toSet()
+          .where((e) => e.isNotEmpty && !_isOtherLabel(e))
           .toList();
       if (names.isNotEmpty) return names;
     }
@@ -66,18 +78,25 @@ Future<List<String>> _fetchOptions(
   return fallback;
 }
 
+bool _isOtherLabel(String value) {
+  final v = value.toLowerCase();
+  return v == 'other' || v == 'others';
+}
+
 final gotraListProvider = FutureProvider<List<String>>(
   (ref) => _fetchOptions(
     ref.watch(apiClientProvider),
     ApiEndpoints.profileGotras,
+    'gotraNames',
     kCommunityGotras,
   ),
 );
 
-final nativeVillageListProvider = FutureProvider<List<String>>(
+final streetListProvider = FutureProvider<List<String>>(
   (ref) => _fetchOptions(
     ref.watch(apiClientProvider),
-    ApiEndpoints.profileNativeVillages,
-    kFallbackNativeVillages,
+    ApiEndpoints.profileStreets,
+    'streetNames',
+    const [],
   ),
 );

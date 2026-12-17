@@ -14,6 +14,21 @@ abstract final class SurnameTooltips {
 
 const kNoSelfiesMessage = 'No selfies allowed.';
 
+/// Tooltip text wraps inside a narrow bubble instead of spanning the screen.
+Tooltip _infoTooltip({required String message, required Widget child}) {
+  return Tooltip(
+    message: message,
+    triggerMode: TooltipTriggerMode.tap,
+    showDuration: const Duration(seconds: 4),
+    constraints: BoxConstraints(maxWidth: 220.w),
+    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+    margin: EdgeInsets.symmetric(horizontal: 16.w),
+    textAlign: TextAlign.start,
+    textStyle: TextStyle(fontSize: 11.sp, color: Colors.white, height: 1.3),
+    child: child,
+  );
+}
+
 /// Field label with an optional tap-to-show info tooltip.
 class FieldLabel extends StatelessWidget {
   final String label;
@@ -55,10 +70,8 @@ class InfoTooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
+    return _infoTooltip(
       message: message,
-      triggerMode: TooltipTriggerMode.tap,
-      showDuration: const Duration(seconds: 4),
       child: Icon(
         Icons.info_outline_rounded,
         size: 15.r,
@@ -73,10 +86,8 @@ class PhotoGuideline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
+    return _infoTooltip(
       message: kNoSelfiesMessage,
-      triggerMode: TooltipTriggerMode.tap,
-      showDuration: const Duration(seconds: 4),
       child: Padding(
         padding: EdgeInsets.all(6.r),
         child: Row(
@@ -171,8 +182,7 @@ class _OptionDropdownFieldState extends State<OptionDropdownField> {
     final value = widget.controller.text.trim();
     // A saved value that is no longer in the list stays selectable.
     final items = [
-      ...{...widget.options, if (!_isOthers && value.isNotEmpty) value}.toList()
-        ..sort(),
+      ...{...widget.options, if (!_isOthers && value.isNotEmpty) value},
       if (widget.allowOthers) kOthersOption,
     ];
     final selected = _isOthers ? kOthersOption : (value.isEmpty ? null : value);

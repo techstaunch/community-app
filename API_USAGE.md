@@ -559,8 +559,10 @@ The app sends or reads the following. None of it has been verified against the l
 
 | Endpoint | Response / body | App behavior until it exists |
 | --- | --- | --- |
-| `GET /profiles/gotras` | `{ "data": ["Garg", { "name": "Bansal" }] }` (strings or `{name}` objects) | uses the built-in gotra list |
-| `GET /profiles/native-villages` | same shape | shows `Ghanera` and `Others` only |
+| `GET /profiles/gotras` | `{ "data": { "gotraNames": ["Mehta", "...", "Other"] } }` | uses the built-in gotra list |
+| `GET /profiles/streets` | `{ "data": { "streetNames": ["Maila Vas", "...", "Other"] } }` | street dropdown shows only Others |
+
+The app drops the backend's own "Other" entry and adds its Others option. There is no native village list endpoint yet: the village dropdown shows `Ghanera` and `Others`.
 | `GET /content/home` | `{ "data": { "aboutUs": "...", "villageHistory": "..." } }` | both Home sections are hidden |
 | `POST /events/{id}/rsvp` | body `{ "attending": true, "attendeeCount": 3 }` | RSVP button is hidden unless the app is built with `--dart-define=RSVP_ENABLED=true`. The path is a proposal; `{id}` is currently the ZingUp notification id. |
 

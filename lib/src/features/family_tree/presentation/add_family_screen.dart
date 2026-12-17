@@ -323,7 +323,12 @@ class AddFamilyScreen extends HookConsumerWidget {
                                       onTap: () async {
                                         Navigator.pop(ctx);
                                         final picker = ImagePicker();
-                                        final XFile? image = await picker.pickImage(source: ImageSource.camera);
+                                        final XFile? image = await picker.pickImage(
+ source: ImageSource.camera,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                         if (image != null) {
                                           final bytes = await image.readAsBytes();
                                           localPhotoBytes.value = bytes;
@@ -348,7 +353,12 @@ class AddFamilyScreen extends HookConsumerWidget {
                                       onTap: () async {
                                         Navigator.pop(ctx);
                                         final picker = ImagePicker();
-                                        final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+                                        final XFile? image = await picker.pickImage(
+ source: ImageSource.gallery,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                         if (image != null) {
                                           final bytes = await image.readAsBytes();
                                           localPhotoBytes.value = bytes;

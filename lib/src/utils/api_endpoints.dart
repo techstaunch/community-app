@@ -24,7 +24,7 @@ class ApiEndpoints {
   static const String profileCities = '/profiles/cities';
   static const String profileBusinessCategories = '/profiles/business-categories';
   static const String profileGotras = '/profiles/gotras';
-  static const String profileNativeVillages = '/profiles/native-villages';
+  static const String profileStreets = '/profiles/streets';
   static const String profilePhoto = '/profiles/photo';
   static const String profileJob = '/profiles/job';
   static const String profileBusiness = '/profiles/business';

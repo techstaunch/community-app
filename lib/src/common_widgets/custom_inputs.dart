@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/responsive_ext.dart';
 import '../theme/app_theme.dart';
-import '../utils/app_date_formatter.dart';
 
 class CustomInputField extends StatelessWidget {
   final String label;
@@ -248,7 +247,33 @@ class _SearchableDropdownDialogState<T>
   }
 }
 
-class CustomDatePickerField extends StatelessWidget {
+/// Turns typed digits into DD/MM/YYYY, adding the slashes as you type.
+class DateSlashFormatter extends TextInputFormatter {
+  const DateSlashFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final buffer = StringBuffer();
+    for (var i = 0; i < limited.length; i++) {
+      if (i == 2 || i == 4) buffer.write('/');
+      buffer.write(limited[i]);
+    }
+    final text = buffer.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// Date field: type DD/MM/YYYY (slashes are added automatically) or tap the
+/// calendar icon to pick.
+class CustomDatePickerField extends StatefulWidget {
   final String label;
   final String? hintText;
   final DateTime? selectedDate;
@@ -271,18 +296,102 @@ class CustomDatePickerField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    String formattedDate = '';
-    if (selectedDate != null) {
-      formattedDate = AppDateFormatter.formatDateOnly(selectedDate);
-    }
+  State<CustomDatePickerField> createState() => _CustomDatePickerFieldState();
+}
 
+class _CustomDatePickerFieldState extends State<CustomDatePickerField> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  static String _format(DateTime? date) => date == null
+      ? ''
+      : '${date.day.toString().padLeft(2, '0')}/'
+            '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  static DateTime? _parse(String text) {
+    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+    if (match == null) return null;
+    final day = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final year = int.parse(match.group(3)!);
+    final date = DateTime(year, month, day);
+    // DateTime rolls over invalid days such as 31/02, so compare back.
+    if (date.day != day || date.month != month || date.year != year) {
+      return null;
+    }
+    return date;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: _format(widget.selectedDate));
+  }
+
+  @override
+  void didUpdateWidget(CustomDatePickerField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selected = widget.selectedDate;
+    if (selected != null && _parse(_controller.text) != selected) {
+      _controller.text = _format(selected);
+      _error = null;
+    } else if (selected == null && oldWidget.selectedDate != null) {
+      _controller.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  DateTime get _first => widget.firstDate ?? DateTime(1900);
+  DateTime get _last => widget.lastDate ?? DateTime(2100);
+
+  void _onChanged(String text) {
+    if (text.length < 10) {
+      setState(() => _error = null);
+      return;
+    }
+    final date = _parse(text);
+    if (date == null) {
+      setState(() => _error = 'Enter a valid date (DD/MM/YYYY)');
+    } else if (date.isBefore(_first) || date.isAfter(_last)) {
+      setState(() => _error = 'Date is out of range');
+    } else {
+      setState(() => _error = null);
+      widget.onDateSelected(date);
+    }
+  }
+
+  Future<void> _pick() async {
+    var initial = widget.selectedDate ?? DateTime.now();
+    if (initial.isAfter(_last)) initial = _last;
+    if (initial.isBefore(_first)) initial = _first;
+    final date = await showDatePicker(
+      context: context,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      initialDate: initial,
+      firstDate: _first,
+      lastDate: _last,
+      helpText: 'SELECT ${widget.label.toUpperCase()}',
+    );
+    if (date != null) {
+      _controller.text = _format(date);
+      setState(() => _error = null);
+      widget.onDateSelected(date);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          widget.label,
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
@@ -292,38 +401,23 @@ class CustomDatePickerField extends StatelessWidget {
         ),
         SizedBox(height: 5.h),
         TextFormField(
-          key: ValueKey(formattedDate),
-          initialValue: formattedDate,
-          readOnly: true,
-          enabled: enabled,
-          onTap: !enabled
-              ? null
-              : () async {
-                  final now = DateTime.now();
-                  final effectiveLastDate = lastDate ?? DateTime(2100);
-                  DateTime initial = selectedDate ?? now;
-                  if (initial.isAfter(effectiveLastDate)) {
-                    initial = effectiveLastDate;
-                  }
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: initial,
-                    firstDate: firstDate ?? DateTime(1900),
-                    lastDate: effectiveLastDate,
-                    helpText: 'SELECT ${label.toUpperCase()}',
-                  );
-                  if (date != null) {
-                    onDateSelected(date);
-                  }
-                },
+          controller: _controller,
+          enabled: widget.enabled,
+          keyboardType: TextInputType.number,
+          inputFormatters: const [DateSlashFormatter()],
+          onChanged: _onChanged,
           style: TextStyle(fontSize: 14.sp, color: AppColors.textDark),
           decoration: InputDecoration(
-            hintText: hintText ?? 'Select Date',
-            prefixIcon: prefixIcon,
-            suffixIcon: Icon(
-              Icons.calendar_today,
-              color: AppColors.orange,
-              size: 20.r,
+            hintText: widget.hintText ?? 'DD/MM/YYYY',
+            errorText: _error,
+            prefixIcon: widget.prefixIcon,
+            suffixIcon: IconButton(
+              onPressed: widget.enabled ? _pick : null,
+              icon: Icon(
+                Icons.calendar_today,
+                color: AppColors.orange,
+                size: 20.r,
+              ),
             ),
           ),
         ),

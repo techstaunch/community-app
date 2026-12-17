@@ -28,6 +28,8 @@ _AuthData _$AuthDataFromJson(Map<String, dynamic> json) => _AuthData(
   isNewUser: json['isNewUser'] as bool?,
   isApproved: json['isApproved'] as bool?,
   membershipStatus: json['membershipStatus'] as String?,
+  expiresInSeconds: (json['expiresInSeconds'] as num?)?.toInt(),
+  resendAfterSeconds: (json['resendAfterSeconds'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$AuthDataToJson(_AuthData instance) => <String, dynamic>{
@@ -36,4 +38,6 @@ Map<String, dynamic> _$AuthDataToJson(_AuthData instance) => <String, dynamic>{
   'isNewUser': instance.isNewUser,
   'isApproved': instance.isApproved,
   'membershipStatus': instance.membershipStatus,
+  'expiresInSeconds': instance.expiresInSeconds,
+  'resendAfterSeconds': instance.resendAfterSeconds,
 };

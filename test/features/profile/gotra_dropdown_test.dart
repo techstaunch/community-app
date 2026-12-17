@@ -87,9 +87,7 @@ void main() {
                 '',
               ).overrideWith((ref) async => ['Ahmedabad', 'Surat']),
               gotraListProvider.overrideWith((ref) async => kCommunityGotras),
-              nativeVillageListProvider.overrideWith(
-                (ref) async => kFallbackNativeVillages,
-              ),
+              streetListProvider.overrideWith((ref) async => ['Maila Vas']),
             ],
             child: const MaterialApp(home: RegisterScreen()),
           ),
@@ -97,7 +95,7 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        // Marital status is chosen before the form is shown.
+        // Marital status is chosen on the first step, before the form.
         expect(find.text('First Name'), findsNothing);
         await tester.tap(find.text('Unmarried'));
         await tester.pumpAndSettle();

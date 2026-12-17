@@ -71,8 +71,7 @@ class RegisterScreen extends HookConsumerWidget {
 
     final gotraOptions =
         ref.watch(gotraListProvider).value ?? kCommunityGotras;
-    final villageOptions =
-        ref.watch(nativeVillageListProvider).value ?? kFallbackNativeVillages;
+    final streetOptions = ref.watch(streetListProvider).value ?? const [];
     useListenable(villageController);
     final streetRequired = isStreetNameRequired(villageController.text);
 
@@ -285,6 +284,16 @@ class RegisterScreen extends HookConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // New users pick this on the first step; edit mode shows it here.
+                  if (isEditing) ...[
+                    OptionDropdownField(
+                      label: 'Marital Status *',
+                      hint: 'Select Marital Status',
+                      options: kMaritalStatuses,
+                      controller: maritalController,
+                    ),
+                    SizedBox(height: 14.h),
+                  ],
                   Center(
                     child: GestureDetector(
                       onTap: () async {
@@ -299,7 +308,12 @@ class RegisterScreen extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final image = await picker.pickImage(source: ImageSource.camera);
+                                    final image = await picker.pickImage(
+ source: ImageSource.camera,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null) selectedPhoto.value = File(image.path);
                                   },
                                 ),
@@ -309,7 +323,12 @@ class RegisterScreen extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final image = await picker.pickImage(source: ImageSource.gallery);
+                                    final image = await picker.pickImage(
+ source: ImageSource.gallery,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null) selectedPhoto.value = File(image.path);
                                   },
                                 ),
@@ -429,13 +448,6 @@ class RegisterScreen extends HookConsumerWidget {
                     label: 'Alias / Pet Name',
                     controller: aliasController,
                     hintText: 'e.g. Munna',
-                  ),
-                  SizedBox(height: 14.h),
-                  OptionDropdownField(
-                    label: 'Marital Status *',
-                    hint: 'Select Marital Status',
-                    options: kMaritalStatuses,
-                    controller: maritalController,
                   ),
                   SizedBox(height: 14.h),
                   TranslatedText(
@@ -572,7 +584,7 @@ class RegisterScreen extends HookConsumerWidget {
                   OptionDropdownField(
                     label: 'Native Village *',
                     hint: 'Select Native Village',
-                    options: villageOptions,
+                    options: kNativeVillages,
                     controller: villageController,
                     allowOthers: true,
                     prefixIcon: const Icon(
@@ -581,10 +593,12 @@ class RegisterScreen extends HookConsumerWidget {
                     ),
                   ),
                   SizedBox(height: 14.h),
-                  LabeledTextField(
+                  OptionDropdownField(
                     label: streetRequired ? 'Street Name *' : 'Street Name',
+                    hint: 'Select Street Name',
+                    options: streetOptions,
                     controller: streetController,
-                    hintText: 'Street in your native village',
+                    allowOthers: true,
                   ),
                   SizedBox(height: 14.h),
                   OptionDropdownField(
@@ -639,23 +653,12 @@ class RegisterScreen extends HookConsumerWidget {
                         vertical: 12.h,
                       ),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'No',
-                        child: TranslatedText('No'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Yes',
-                        child: TranslatedText('Yes'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Anshik',
-                        child: TranslatedText('Anshik'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Don\'t Know',
-                        child: TranslatedText('Don\'t Know'),
-                      ),
+                    items: [
+                      for (final entry in kManglikOptions.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: TranslatedText(entry.value),
+                        ),
                     ],
                     onChanged: (v) => manglik.value = v,
                     hint: const TranslatedText('Select Manglik Status'),
@@ -688,6 +691,8 @@ class RegisterScreen extends HookConsumerWidget {
                     ),
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 0,
+                    visualDensity: VisualDensity.compact,
                     dense: true,
                     activeColor: AppColors.orange,
                   ),
@@ -838,6 +843,8 @@ class RegisterScreen extends HookConsumerWidget {
                     ),
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 0,
+                    visualDensity: VisualDensity.compact,
                     dense: true,
                     activeColor: AppColors.orange,
                   ),
