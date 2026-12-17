@@ -33,9 +33,9 @@ class AuthController extends _$AuthController {
       final profile = await ref.read(profileControllerProvider.future);
       if (profile?.isApproved == true) {
         await Future.wait([
-          ref.read(recentMembersProvider.future).catchError((_) => []),
-          ref.read(notificationsControllerProvider.future).catchError((_) => []),
-          ref.read(myCommunitiesControllerProvider.future).catchError((_) => []),
+          ref.read(recentMembersProvider.future).then<void>((_) {}, onError: (_) {}),
+          ref.read(notificationsControllerProvider.future).then<void>((_) {}, onError: (_) {}),
+          ref.read(myCommunitiesControllerProvider.future).then<void>((_) {}, onError: (_) {}),
         ]);
       }
     } catch (_) {}

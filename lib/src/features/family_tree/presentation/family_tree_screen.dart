@@ -6,12 +6,8 @@ import '../../../theme/app_theme.dart';
 import 'package:community_connect/src/common_widgets/translated_text.dart';
 import '../../../utils/app_messenger.dart';
 import '../data/family_provider.dart';
-import '../data/family_models.dart';
 import '../data/family_tree_mock.dart';
-import '../data/kinship_engine.dart';
 import 'widgets/family_tree_canvas.dart';
-import 'widgets/family_stats_sheet.dart';
-import 'widgets/kinship_path_sheet.dart';
 import '../../profile/data/profile_provider.dart';
 import 'package:community_connect/src/utils/responsive_ext.dart';
 import 'package:dio/dio.dart';
@@ -295,100 +291,5 @@ class FamilyTreeScreen extends HookConsumerWidget {
 
   void _showAddMemberOptions(BuildContext context) {
     context.push('/add_family');
-  }
-
-  List<FamilyTreeNode> _collectAllNodes(FamilyTreeNode root) {
-    final list = <FamilyTreeNode>[];
-    final visited = <String>{};
-
-    void traverse(FamilyTreeNode node) {
-      final key = node.id ?? node.fullName ?? node.hashCode.toString();
-      if (visited.contains(key)) return;
-      visited.add(key);
-      list.add(node);
-
-      for (final p in node.parents) {
-        traverse(p);
-      }
-      for (final sp in node.spouses) {
-        traverse(sp);
-      }
-      for (final s in node.siblings) {
-        traverse(s);
-      }
-      for (final c in node.children) {
-        traverse(c);
-      }
-    }
-
-    traverse(root);
-    return list;
-  }
-
-  void _showStatsDialog(BuildContext context, FamilyTreeNode? tree) {
-    if (tree == null) {
-      AppMessenger.showInfo('No family tree loaded.');
-      return;
-    }
-
-    final allNodes = _collectAllNodes(tree);
-    final totalMembers = allNodes.length;
-    final isDeceasedFn = (FamilyTreeNode n) =>
-        n.isDeceased == true ||
-        (n.title != null && n.title!.toLowerCase() == 'late');
-    final livingMembers = allNodes.where((n) => !isDeceasedFn(n)).length;
-    final deceasedMembers = allNodes.where((n) => isDeceasedFn(n)).length;
-    final linkedMembers = allNodes
-        .where(
-          (n) =>
-              n.isRegisteredUser == true ||
-              (n.linkedUserId != null && n.linkedUserId!.isNotEmpty),
-        )
-        .length;
-
-    // Generational breakdown
-    final Map<int, List<FamilyTreeNode>> genMap = {};
-    for (final node in allNodes) {
-      final rel =
-          node.directRelationship ?? node.relationshipType ?? 'Relative';
-      final level = KinshipEngine.getGenerationalLevel(rel);
-      genMap.putIfAbsent(level, () => []).add(node);
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => FamilyStatsSheet(
-        totalMembers: totalMembers,
-        livingMembers: livingMembers,
-        deceasedMembers: deceasedMembers,
-        linkedMembers: linkedMembers,
-        genMap: genMap,
-      ),
-    );
-  }
-
-  void _showPathFinderDialog(BuildContext context, FamilyTreeNode? root) {
-    if (root == null) {
-      AppMessenger.showInfo('No family tree loaded.');
-      return;
-    }
-
-    final allNodes = _collectAllNodes(root);
-    final otherMembers = allNodes.where((n) => n.id != root.id).toList();
-
-    if (otherMembers.isEmpty) {
-      AppMessenger.showInfo('Add more family members to trace kinship paths.');
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) =>
-          KinshipPathSheet(root: root, otherMembers: otherMembers),
-    );
   }
 }

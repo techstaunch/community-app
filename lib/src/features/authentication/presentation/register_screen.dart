@@ -804,7 +804,7 @@ class RegisterScreen extends HookConsumerWidget {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: heightFtController.text.isNotEmpty && ['2', '3', '4', '5', '6', '7', '8', '9'].contains(heightFtController.text.trim()) ? heightFtController.text.trim() : null,
+                              initialValue: heightFtController.text.isNotEmpty && ['2', '3', '4', '5', '6', '7', '8', '9'].contains(heightFtController.text.trim()) ? heightFtController.text.trim() : null,
                               items: ['2', '3', '4', '5', '6', '7', '8', '9'].map((ft) {
                                 return DropdownMenuItem(
                                   value: ft,
@@ -834,7 +834,7 @@ class RegisterScreen extends HookConsumerWidget {
                           SizedBox(width: 8.w),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: heightInController.text.isNotEmpty &&
+                              initialValue: heightInController.text.isNotEmpty &&
                                       List.generate(12, (i) => i.toString())
                                           .contains(heightInController.text.trim())
                                   ? heightInController.text.trim()

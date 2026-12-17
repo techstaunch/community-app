@@ -275,7 +275,9 @@ class MemberFamilyTreeScreen extends ConsumerWidget {
 
     final allNodes = _collectAllNodes(tree);
     final totalMembers = allNodes.length;
-    final isDeceasedFn = (FamilyTreeNode n) => n.isDeceased == true || (n.title != null && n.title!.toLowerCase() == 'late');
+    bool isDeceasedFn(FamilyTreeNode n) =>
+        n.isDeceased == true ||
+        (n.title != null && n.title!.toLowerCase() == 'late');
     final livingMembers = allNodes.where((n) => !isDeceasedFn(n)).length;
     final deceasedMembers = allNodes.where((n) => isDeceasedFn(n)).length;
     final linkedMembers = allNodes
