@@ -23,6 +23,8 @@ class ApiEndpoints {
   static const String profileStates = '/profiles/states';
   static const String profileCities = '/profiles/cities';
   static const String profileBusinessCategories = '/profiles/business-categories';
+  static const String profileGotras = '/profiles/gotras';
+  static const String profileStreets = '/profiles/streets';
   static const String profilePhoto = '/profiles/photo';
   static const String profileJob = '/profiles/job';
   static const String profileBusiness = '/profiles/business';
@@ -53,6 +55,10 @@ class ApiEndpoints {
   static const String communitiesMyMemberships = '/communities/my-memberships';
   static const String communitiesDefaultNode = '/communities/default-node';
   static String community(String id) => '/communities/$id';
+
+  // Home content & event RSVP
+  static const String homeContent = '/content/home';
+  static String eventRsvp(String id) => '/events/$id/rsvp';
 
   // Exports Endpoints
   static const String exportsPdf = '/exports/pdf';

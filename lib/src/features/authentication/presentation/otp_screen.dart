@@ -23,7 +23,7 @@ class OtpScreen extends HookConsumerWidget {
     final otpController = useTextEditingController();
 
     // Timer state
-    final timerValue = useState(30);
+    final timerValue = useState(authNotifier.resendAfterSeconds);
     final canResend = useState(false);
 
     useEffect(() {
@@ -160,7 +160,7 @@ class OtpScreen extends HookConsumerWidget {
                                 try {
                                   await authNotifier.requestOtp(currentNumber);
                                   canResend.value = false;
-                                  timerValue.value = 30;
+                                  timerValue.value = authNotifier.resendAfterSeconds;
                                 } catch (e) {
                                   AppMessenger.showException(e, fallbackMessage: 'We couldn\'t resend the OTP right now.');
                                 }

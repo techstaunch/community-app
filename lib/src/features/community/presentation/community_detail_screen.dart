@@ -10,6 +10,7 @@ import '../../../common_widgets/linkified_text.dart';
 import 'package:community_connect/src/utils/responsive_ext.dart';
 import '../../../utils/app_date_formatter.dart';
 import '../data/community_provider.dart';
+import 'rsvp_sheet.dart';
 
 class CommunityDetailScreen extends HookConsumerWidget {
   final String communityId;
@@ -148,6 +149,7 @@ class _ExpandableNotificationCard extends HookConsumerWidget {
   final String? createdAt;
   final VoidCallback? onExpanded;
   final Future<void> Function()? footerAction;
+  final VoidCallback? onRsvp;
 
   const _ExpandableNotificationCard({
     super.key,
@@ -157,6 +159,7 @@ class _ExpandableNotificationCard extends HookConsumerWidget {
     required this.createdAt,
     this.onExpanded,
     this.footerAction,
+    this.onRsvp,
   });
 
   @override
@@ -257,6 +260,18 @@ class _ExpandableNotificationCard extends HookConsumerWidget {
                 ),
             ],
           ),
+          if (onRsvp != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onRsvp,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.orangeDark,
+                ),
+                icon: Icon(Icons.how_to_reg_outlined, size: 18.r),
+                label: const TranslatedText('RSVP'),
+              ),
+            ),
           if (footerAction != null)
             Align(
               alignment: Alignment.centerRight,
@@ -364,6 +379,14 @@ class _EventsTab extends HookConsumerWidget {
                         .markAsRead(event.id);
                   }
                 },
+                onRsvp: !kRsvpEnabled
+                    ? null
+                    : () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.white,
+                        builder: (_) => RsvpSheet(eventId: event.id),
+                      ),
                 footerAction: url == null
                     ? null
                     : () async {

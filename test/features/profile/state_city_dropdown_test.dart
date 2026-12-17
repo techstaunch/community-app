@@ -151,6 +151,8 @@ void main() {
         );
 
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Unmarried'));
+        await tester.pumpAndSettle();
 
         // Verify City dropdown initially shows 'Select State first' and is disabled
         final disabledCityDropdown = find.widgetWithText(
@@ -169,6 +171,8 @@ void main() {
           'Select State',
         );
         expect(stateDropdown, findsOneWidget);
+        await tester.ensureVisible(stateDropdown);
+        await tester.pumpAndSettle();
         await tester.tap(stateDropdown);
         await tester.pumpAndSettle();
 
@@ -182,6 +186,8 @@ void main() {
         );
         expect(cityDropdown, findsOneWidget);
 
+        await tester.ensureVisible(cityDropdown);
+        await tester.pumpAndSettle();
         await tester.tap(cityDropdown);
         await tester.pumpAndSettle();
 

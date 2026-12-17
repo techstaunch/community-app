@@ -11,6 +11,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../theme/app_theme.dart';
 import '../../../common_widgets/custom_buttons.dart';
 import '../../../common_widgets/custom_inputs.dart';
+import '../../../common_widgets/profile_form_fields.dart';
 import 'package:community_connect/src/common_widgets/translated_text.dart';
 import '../data/family_provider.dart';
 import '../data/family_repository.dart';
@@ -106,6 +107,7 @@ class AddFamilyScreen extends HookConsumerWidget {
       const [],
     );
     final selectedDob = useState<DateTime?>(null);
+    final selectedDateOfDeath = useState<DateTime?>(null);
     final relation = useState<String?>(null);
     final gender = useState<String>('Male');
     final title = useState<String?>(null);
@@ -321,7 +323,12 @@ class AddFamilyScreen extends HookConsumerWidget {
                                       onTap: () async {
                                         Navigator.pop(ctx);
                                         final picker = ImagePicker();
-                                        final XFile? image = await picker.pickImage(source: ImageSource.camera);
+                                        final XFile? image = await picker.pickImage(
+ source: ImageSource.camera,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                         if (image != null) {
                                           final bytes = await image.readAsBytes();
                                           localPhotoBytes.value = bytes;
@@ -346,7 +353,12 @@ class AddFamilyScreen extends HookConsumerWidget {
                                       onTap: () async {
                                         Navigator.pop(ctx);
                                         final picker = ImagePicker();
-                                        final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+                                        final XFile? image = await picker.pickImage(
+ source: ImageSource.gallery,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                         if (image != null) {
                                           final bytes = await image.readAsBytes();
                                           localPhotoBytes.value = bytes;
@@ -372,6 +384,7 @@ class AddFamilyScreen extends HookConsumerWidget {
                           },
                         ),
                       ),
+                      const Center(child: PhotoGuideline()),
                       SizedBox(height: 24.h),
                       
                       // Title Dropdown
@@ -811,6 +824,16 @@ class AddFamilyScreen extends HookConsumerWidget {
                       ],
                     ),
                     SizedBox(height: 16.h),
+                    if (isDeceased.value) ...[
+                      CustomDatePickerField(
+                        label: 'Date of Death (Optional)',
+                        selectedDate: selectedDateOfDeath.value,
+                        onDateSelected: (date) =>
+                            selectedDateOfDeath.value = date,
+                        lastDate: DateTime.now(),
+                      ),
+                      SizedBox(height: 16.h),
+                    ],
 
                     TranslatedText(
                       'Relation',
@@ -960,6 +983,7 @@ class AddFamilyScreen extends HookConsumerWidget {
                     if (showAdditionalDetails.value)
                       FamilyMemberAdditionalFields(
                         controllers: additionalControllers,
+                        gender: gender.value,
                       ),
                     SizedBox(height: 32.h),
                     isLoading
@@ -1045,6 +1069,18 @@ class AddFamilyScreen extends HookConsumerWidget {
                                   selectedDob.value!.isAfter(DateTime.now())) {
                                 AppMessenger.showInfo(
                                   'Date of Birth cannot be in the future.',
+                                );
+                                return;
+                              }
+
+                              if (isDeceased.value &&
+                                  selectedDob.value != null &&
+                                  selectedDateOfDeath.value != null &&
+                                  selectedDateOfDeath.value!.isBefore(
+                                    selectedDob.value!,
+                                  )) {
+                                AppMessenger.showInfo(
+                                  'Date of Death cannot be before Date of Birth.',
                                 );
                                 return;
                               }
@@ -1233,6 +1269,13 @@ class AddFamilyScreen extends HookConsumerWidget {
                                 data['dob'] = AppDateFormatter.toApiDate(
                                   selectedDob.value!,
                                 );
+                              }
+                              if (isDeceased.value &&
+                                  selectedDateOfDeath.value != null) {
+                                data['dateOfDeath'] =
+                                    AppDateFormatter.toApiDate(
+                                      selectedDateOfDeath.value!,
+                                    );
                               }
                               if (isCreatingNew) {
                                 final phone = normalizeFamilyMemberMobile(

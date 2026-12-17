@@ -532,3 +532,46 @@ The app follows a consistent pattern of:
 4. Convert to model using `*.fromJson(...)`
 
 This document is based on the current code in the repository and can be used as a backend integration reference or handoff summary.
+
+## 7. Backend changes required (December 2026 app update)
+
+The app sends or reads the following. None of it has been verified against the live backend.
+
+### New fields
+
+`POST /profiles` (request) and `GET /profiles`, `GET /profiles/public/{id}` (inside `data.profile`):
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `middleName` | string | optional; also included in `fullName` |
+| `aliasName` | string | optional |
+| `maritalStatus` | string | `Married`, `Unmarried`, `Divorced`, `Widowed` |
+| `differentSurname` | string | empty unless a female user is Married, Divorced or Widowed |
+| `streetName` | string | required by the app when `nativeVillage` is `Ghanera` |
+| `permanentAddress` | string | `address` remains the current address |
+| `institutionName` | string | optional |
+| `isPursuingEducation` | boolean | |
+| `personalAchievements` | string | optional |
+
+`POST /family`, `PUT /family/{id}` (request) and `GET /family`, `GET /family/hierarchy` (each member): `middleName`, `aliasName`, `maritalStatus`, `differentSurname` (all `string | null`) and `dateOfDeath` (`YYYY-MM-DD | null`).
+
+### New endpoints
+
+| Endpoint | Response / body | App behavior until it exists |
+| --- | --- | --- |
+| `GET /profiles/gotras` | `{ "data": { "gotraNames": ["Mehta", "...", "Other"] } }` | uses the built-in gotra list |
+| `GET /profiles/streets` | `{ "data": { "streetNames": ["Maila Vas", "...", "Other"] } }` | street dropdown shows only Others |
+
+The app drops the backend's own "Other" entry and adds its Others option. There is no native village list endpoint yet: the village dropdown shows `Ghanera` and `Others`.
+| `GET /content/home` | `{ "data": { "aboutUs": "...", "villageHistory": "..." } }` | both Home sections are hidden |
+| `POST /events/{id}/rsvp` | body `{ "attending": true, "attendeeCount": 3 }` | RSVP button is hidden unless the app is built with `--dart-define=RSVP_ENABLED=true`. The path is a proposal; `{id}` is currently the ZingUp notification id. |
+
+`Others` is added by the app and must not be returned in either list.
+
+### Admin panel
+
+Needs screens to edit About Us, Village History, the Gotra list and the Native Village list.
+
+### Biodata PDF
+
+`POST /exports/pdf` renders the PDF server-side. The profile photo, `personalAchievements` and the client's biodata format must be added to that template.

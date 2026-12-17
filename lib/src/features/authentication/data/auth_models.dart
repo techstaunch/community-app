@@ -22,6 +22,8 @@ abstract class AuthData with _$AuthData {
     bool? isNewUser,
     bool? isApproved,
     String? membershipStatus,
+    int? expiresInSeconds,
+    int? resendAfterSeconds,
   }) = _AuthData;
 
   factory AuthData.fromJson(Map<String, dynamic> json) => _$AuthDataFromJson(json);

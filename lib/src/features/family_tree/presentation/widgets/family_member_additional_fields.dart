@@ -7,10 +7,16 @@ import '../../../../theme/app_theme.dart';
 import '../../../../utils/responsive_ext.dart';
 import '../../../profile/presentation/state_city_selector.dart';
 import '../../../profile/data/profile_models.dart';
+import '../../../profile/data/profile_options.dart';
+import '../../../../common_widgets/profile_form_fields.dart';
 import '../../../profile/data/profile_provider.dart';
 
 const familyMemberAdditionalFieldNames = [
   'photoUrl',
+  'middleName',
+  'aliasName',
+  'maritalStatus',
+  'differentSurname',
   'state',
   'city',
   'nativeVillage',
@@ -180,8 +186,13 @@ void disposeFamilyMemberAdditionalControllers(
 
 class FamilyMemberAdditionalFields extends HookConsumerWidget {
   final Map<String, TextEditingController> controllers;
+  final String gender;
 
-  const FamilyMemberAdditionalFields({super.key, required this.controllers});
+  const FamilyMemberAdditionalFields({
+    super.key,
+    required this.controllers,
+    required this.gender,
+  });
 
   static const _labels = <String, String>{
     'photoUrl': 'Photo URL',
@@ -222,6 +233,9 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    useListenable(controllers['maritalStatus']!);
+    final gotraOptions =
+        ref.watch(gotraListProvider).value ?? kCommunityGotras;
     final selectedTime = useState<TimeOfDay?>(
       CustomTimePickerField.parseTimeString(controllers['timeOfBirth']!.text),
     );
@@ -314,6 +328,30 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
       children: [
         // Family-member photo selection is intentionally disabled for now.
         // Re-enable this section when the family-member upload endpoint is ready.
+        _buildRow(
+          _input('Middle Name', controllers['middleName']!),
+          _input('Alias / Pet Name', controllers['aliasName']!),
+        ),
+        SizedBox(height: 16.h),
+        OptionDropdownField(
+          label: 'Marital Status',
+          hint: 'Select Marital Status',
+          options: kMaritalStatuses,
+          controller: controllers['maritalStatus']!,
+        ),
+        SizedBox(height: 16.h),
+        if (showsDifferentSurname(
+          gender,
+          controllers['maritalStatus']!.text,
+        )) ...[
+          LabeledTextField(
+            label: 'Different Surname',
+            tooltip: SurnameTooltips.differentSurname,
+            controller: controllers['differentSurname']!,
+            hintText: 'Enter different surname',
+          ),
+          SizedBox(height: 16.h),
+        ],
         StateAndCitySelector(
           selectedState: selectedState,
           selectedCity: selectedCity,
@@ -325,14 +363,19 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
           hintText: 'Enter native village',
         ),
         SizedBox(height: 16.h),
-        _buildRow(
-          _input('Surname', controllers['surname']!),
-          _dropdown(
-            'Gotra',
-            controllers['gotra']!,
-            kCommunityGotras,
-            'Select Gotra',
-          ),
+        LabeledTextField(
+          label: 'Surname',
+          tooltip: SurnameTooltips.surname,
+          controller: controllers['surname']!,
+          hintText: 'Enter surname',
+        ),
+        SizedBox(height: 16.h),
+        OptionDropdownField(
+          label: 'Gotra',
+          hint: 'Select Gotra',
+          options: gotraOptions,
+          controller: controllers['gotra']!,
+          allowOthers: true,
         ),
         SizedBox(height: 16.h),
         CustomInputField(
@@ -355,21 +398,28 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
         SizedBox(height: 16.h),
         _buildRow(
           _input('Disability', controllers['disability']!),
-          _dropdown('Manglik', controllers['manglik']!, const [
-            'Yes',
-            'No',
-            "Don't Know",
-          ], 'Select Manglik Status'),
+          _dropdown(
+            'Manglik',
+            controllers['manglik']!,
+            kManglikOptions.keys.toList(),
+            'Select Manglik Status',
+            labels: kManglikOptions,
+          ),
         ),
         SizedBox(height: 16.h),
-        _buildRow(
-          _input('Maternal Surname', controllers['maternalSurname']!),
-          _dropdown(
-            'Maternal Gotra',
-            controllers['maternalGotra']!,
-            kCommunityGotras,
-            'Select Gotra',
-          ),
+        LabeledTextField(
+          label: 'Maternal Surname',
+          tooltip: SurnameTooltips.maternal,
+          controller: controllers['maternalSurname']!,
+          hintText: 'Enter maternal surname',
+        ),
+        SizedBox(height: 16.h),
+        OptionDropdownField(
+          label: 'Maternal Gotra',
+          hint: 'Select Gotra',
+          options: gotraOptions,
+          controller: controllers['maternalGotra']!,
+          allowOthers: true,
         ),
         SizedBox(height: 16.h),
         for (final field in [
@@ -718,8 +768,9 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
     String label,
     TextEditingController controller,
     List<String> values,
-    String hint,
-  ) => Column(
+    String hint, {
+    Map<String, String> labels = const {},
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       TranslatedText(
@@ -737,7 +788,10 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
         items: values
             .map(
               (value) =>
-                  DropdownMenuItem(value: value, child: TranslatedText(value)),
+                  DropdownMenuItem(
+                    value: value,
+                    child: TranslatedText(labels[value] ?? value),
+                  ),
             )
             .toList(),
         onChanged: (value) => controller.text = value ?? '',

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:community_connect/src/features/profile/data/profile_provider.dart';
 import 'package:community_connect/src/features/profile/data/profile_models.dart';
+import 'package:community_connect/src/features/profile/data/profile_options.dart';
 import 'package:community_connect/src/features/search/presentation/search_screen.dart';
 import 'package:community_connect/src/features/authentication/presentation/register_screen.dart';
 import 'package:community_connect/src/features/search/data/search_models.dart';
@@ -85,11 +86,18 @@ void main() {
               citiesListProvider(
                 '',
               ).overrideWith((ref) async => ['Ahmedabad', 'Surat']),
+              gotraListProvider.overrideWith((ref) async => kCommunityGotras),
+              streetListProvider.overrideWith((ref) async => ['Maila Vas']),
             ],
             child: const MaterialApp(home: RegisterScreen()),
           ),
         );
 
+        await tester.pumpAndSettle();
+
+        // Marital status is chosen on the first step, before the form.
+        expect(find.text('First Name'), findsNothing);
+        await tester.tap(find.text('Unmarried'));
         await tester.pumpAndSettle();
 
         // Find Gotra dropdown
@@ -98,6 +106,9 @@ void main() {
           'Select Gotra *',
         );
         expect(gotraDropdown, findsOneWidget);
+
+        await tester.ensureVisible(gotraDropdown);
+        await tester.pumpAndSettle();
 
         // Scroll to Maternal Gotra field
         final maternalGotraLabel = find.text('Maternal Gotra').first;
@@ -112,6 +123,8 @@ void main() {
         expect(maternalGotraDropdown, findsOneWidget);
 
         // Tap Gotra dropdown and verify items appear
+        await tester.ensureVisible(gotraDropdown);
+        await tester.pumpAndSettle();
         await tester.tap(gotraDropdown);
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField).last, 'Kashyap');
@@ -127,6 +140,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap Maternal Gotra dropdown and verify items appear
+        await tester.ensureVisible(maternalGotraDropdown);
+        await tester.pumpAndSettle();
         await tester.tap(maternalGotraDropdown);
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField).last, 'Garg');
@@ -183,6 +198,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            gotraListProvider.overrideWith((ref) async => kCommunityGotras),
             searchRepositoryProvider.overrideWithValue(_FakeSearchRepository()),
             statesListProvider.overrideWith((ref) async => ['Gujarat']),
             citiesListProvider('').overrideWith((ref) async => ['Ahmedabad']),

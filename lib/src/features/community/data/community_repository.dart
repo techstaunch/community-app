@@ -16,6 +16,17 @@ class CommunityRepository {
 
   CommunityRepository(this._dio);
 
+  Future<void> submitRsvp(
+    String eventId, {
+    required bool attending,
+    required int attendeeCount,
+  }) async {
+    await _dio.post(
+      ApiEndpoints.eventRsvp(eventId),
+      data: {'attending': attending, 'attendeeCount': attendeeCount},
+    );
+  }
+
   Future<void> joinCommunity(String inviteCode) async {
     await _dio.post(
       ApiEndpoints.communitiesJoin,

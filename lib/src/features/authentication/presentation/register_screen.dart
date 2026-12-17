@@ -15,6 +15,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:community_connect/src/utils/responsive_ext.dart';
 import '../../profile/data/profile_provider.dart';
 import '../../profile/data/profile_models.dart';
+import '../../profile/data/profile_options.dart';
+import '../../../common_widgets/profile_form_fields.dart';
 import '../../authentication/data/auth_provider.dart';
 
 class RegisterScreen extends HookConsumerWidget {
@@ -43,15 +45,35 @@ class RegisterScreen extends HookConsumerWidget {
     final phoneController = useTextEditingController();
     final timeOfBirthController = useTextEditingController();
     final disabilityController = useTextEditingController();
-    final maternalGotra = useState<String?>(null);
+    final maternalGotraController = useTextEditingController();
+    final middleNameController = useTextEditingController();
+    final aliasController = useTextEditingController();
+    final differentSurnameController = useTextEditingController();
+    final maritalController = useTextEditingController();
+    useListenable(maritalController);
+    final maritalStatus = kMaritalStatuses.contains(maritalController.text)
+        ? maritalController.text
+        : null;
+    final streetController = useTextEditingController();
+    final permanentAddressController = useTextEditingController();
+    final sameAsCurrentAddress = useState(false);
+    final institutionController = useTextEditingController();
+    final isPursuingEducation = useState(false);
+    final achievementsController = useTextEditingController();
     final manglik = useState<String?>('Don\'t Know');
     final title = useState<String?>('Mr.');
     final selectedState = useState<String?>(null);
     final maternalSurnameController = useTextEditingController();
 
     final gender = useState('Male');
-    final gotra = useState<String?>(null);
+    final gotraController = useTextEditingController();
     final isSubmitting = useState<bool>(false);
+
+    final gotraOptions =
+        ref.watch(gotraListProvider).value ?? kCommunityGotras;
+    final streetOptions = ref.watch(streetListProvider).value ?? const [];
+    useListenable(villageController);
+    final streetRequired = isStreetNameRequired(villageController.text);
 
     final profileState = ref.watch(profileControllerProvider);
     final profileData = profileState.value?.profile;
@@ -85,15 +107,28 @@ class RegisterScreen extends HookConsumerWidget {
           timeOfBirthController.text = core.timeOfBirth ?? '';
         }
         disabilityController.text = core.disability ?? '';
-        maternalGotra.value = core.maternalGotra;
         manglik.value = core.manglik ?? 'Don\'t Know';
-        final names = core.fullName?.split(' ') ?? [];
-        if (names.isNotEmpty) {
-          firstNameController.text = names.first;
-          if (names.length > 1) {
-            lastNameController.text = names.sublist(1).join(' ');
-          }
+        final name = splitFullName(
+          core.fullName,
+          middleName: core.middleName,
+          surname: core.surname,
+        );
+        firstNameController.text = name.first;
+        lastNameController.text = name.last;
+        middleNameController.text = core.middleName ?? '';
+        aliasController.text = core.aliasName ?? '';
+        differentSurnameController.text = core.differentSurname ?? '';
+        if (kMaritalStatuses.contains(core.maritalStatus)) {
+          maritalController.text = core.maritalStatus!;
         }
+        streetController.text = core.streetName ?? '';
+        permanentAddressController.text = core.permanentAddress ?? '';
+        sameAsCurrentAddress.value =
+            (core.permanentAddress ?? '').isNotEmpty &&
+            core.permanentAddress == core.address;
+        institutionController.text = core.institutionName ?? '';
+        isPursuingEducation.value = core.isPursuingEducation ?? false;
+        achievementsController.text = core.personalAchievements ?? '';
         if (core.dob != null && core.dob!.isNotEmpty) {
           selectedDob.value = AppDateFormatter.tryParseDate(core.dob);
         }
@@ -159,15 +194,8 @@ class RegisterScreen extends HookConsumerWidget {
         selectedState.value = core.state;
         maternalSurnameController.text = core.maternalSurname ?? '';
 
-        final existingGotra = core.gotra;
-        if (existingGotra != null && existingGotra.trim().isNotEmpty) {
-          gotra.value = existingGotra.trim();
-        }
-        final existingMaternalGotra = core.maternalGotra;
-        if (existingMaternalGotra != null &&
-            existingMaternalGotra.trim().isNotEmpty) {
-          maternalGotra.value = existingMaternalGotra.trim();
-        }
+        gotraController.text = (core.gotra ?? '').trim();
+        maternalGotraController.text = (core.maternalGotra ?? '').trim();
       }
       if (phoneController.text.isEmpty) {
         final rawMobile =
@@ -183,6 +211,19 @@ class RegisterScreen extends HookConsumerWidget {
       }
       return null;
     }, const []);
+
+    if (!isEditing && maritalStatus == null) {
+      return _MaritalStatusStep(
+        onSelected: (status) => maritalController.text = status,
+        onBack: () {
+          if (GoRouter.of(context).canPop()) {
+            context.pop();
+          } else {
+            ref.read(authControllerProvider.notifier).logout();
+          }
+        },
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -243,6 +284,16 @@ class RegisterScreen extends HookConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // New users pick this on the first step; edit mode shows it here.
+                  if (isEditing) ...[
+                    OptionDropdownField(
+                      label: 'Marital Status *',
+                      hint: 'Select Marital Status',
+                      options: kMaritalStatuses,
+                      controller: maritalController,
+                    ),
+                    SizedBox(height: 14.h),
+                  ],
                   Center(
                     child: GestureDetector(
                       onTap: () async {
@@ -257,7 +308,12 @@ class RegisterScreen extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final image = await picker.pickImage(source: ImageSource.camera);
+                                    final image = await picker.pickImage(
+ source: ImageSource.camera,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null) selectedPhoto.value = File(image.path);
                                   },
                                 ),
@@ -267,7 +323,12 @@ class RegisterScreen extends HookConsumerWidget {
                                   onTap: () async {
                                     Navigator.pop(ctx);
                                     final picker = ImagePicker();
-                                    final image = await picker.pickImage(source: ImageSource.gallery);
+                                    final image = await picker.pickImage(
+ source: ImageSource.gallery,
+ maxWidth: 1600,
+ maxHeight: 1600,
+ imageQuality: 85,
+ );
                                     if (image != null) selectedPhoto.value = File(image.path);
                                   },
                                 ),
@@ -298,6 +359,7 @@ class RegisterScreen extends HookConsumerWidget {
                       ),
                     ),
                   ),
+                  const Center(child: PhotoGuideline()),
                   SizedBox(height: 14.h),
                   Row(
                     children: [
@@ -355,55 +417,37 @@ class RegisterScreen extends HookConsumerWidget {
                   ),
                   SizedBox(height: 14.h),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TranslatedText(
-                              'First Name',
-                              style: TextStyle(
-                                color: AppColors.indigo,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 5.h),
-                            TextField(
-                              controller: firstNameController,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: InputDecoration(
-                                hintText: 'e.g. Ravi',
-                              ),
-                            ),
-                          ],
+                        child: LabeledTextField(
+                          label: 'First Name',
+                          controller: firstNameController,
+                          hintText: 'e.g. Ravi',
                         ),
                       ),
                       SizedBox(width: 10.w),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TranslatedText(
-                              'Last Name',
-                              style: TextStyle(
-                                color: AppColors.indigo,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 5.h),
-                            TextField(
-                              controller: lastNameController,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: InputDecoration(
-                                hintText: 'e.g. Agarwal',
-                              ),
-                            ),
-                          ],
+                        child: LabeledTextField(
+                          label: 'Middle Name',
+                          controller: middleNameController,
+                          hintText: 'e.g. Kumar',
                         ),
                       ),
                     ],
+                  ),
+                  SizedBox(height: 14.h),
+                  LabeledTextField(
+                    label: 'Last Name',
+                    tooltip: SurnameTooltips.surname,
+                    controller: lastNameController,
+                    hintText: 'e.g. Agarwal',
+                  ),
+                  SizedBox(height: 14.h),
+                  LabeledTextField(
+                    label: 'Alias / Pet Name',
+                    controller: aliasController,
+                    hintText: 'e.g. Munna',
                   ),
                   SizedBox(height: 14.h),
                   TranslatedText(
@@ -499,6 +543,18 @@ class RegisterScreen extends HookConsumerWidget {
                       ),
                     ],
                   ),
+                  if (showsDifferentSurname(
+                    gender.value,
+                    maritalStatus,
+                  )) ...[
+                    SizedBox(height: 14.h),
+                    LabeledTextField(
+                      label: 'Different Surname',
+                      tooltip: SurnameTooltips.differentSurname,
+                      controller: differentSurnameController,
+                      hintText: 'e.g. Sharma',
+                    ),
+                  ],
                   SizedBox(height: 14.h),
                   TranslatedText(
                     'Disability',
@@ -525,181 +581,55 @@ class RegisterScreen extends HookConsumerWidget {
                     selectedCity: selectedCity,
                   ),
                   SizedBox(height: 14.h),
-                  TranslatedText(
-                    'Native Village *',
-                    style: TextStyle(
-                      color: AppColors.indigo,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: 5.h),
-                  TextField(
+                  OptionDropdownField(
+                    label: 'Native Village *',
+                    hint: 'Select Native Village',
+                    options: kNativeVillages,
                     controller: villageController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      hintText: 'e.g. Valsad',
-                      prefixIcon: Icon(
-                        Icons.home_work_outlined,
-                        color: AppColors.indigo,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 14.h),
-                  TranslatedText(
-                    'Gotra *',
-                    style: TextStyle(
+                    allowOthers: true,
+                    prefixIcon: const Icon(
+                      Icons.home_work_outlined,
                       color: AppColors.indigo,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
                     ),
-                  ),
-                  SizedBox(height: 5.h),
-                  SearchableDropdownFormField<String>(
-                    key: ValueKey('gotra_${gotra.value}'),
-                    initialValue:
-                        (gotra.value != null &&
-                            {
-                              ...kCommunityGotras,
-                              gotra.value!.trim(),
-                            }.contains(gotra.value))
-                        ? gotra.value
-                        : null,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(
-                        Icons.account_balance_outlined,
-                        color: AppColors.indigo,
-                      ),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 12.h,
-                      ),
-                    ),
-                    items:
-                        ({
-                              ...kCommunityGotras,
-                              if (gotra.value != null &&
-                                  gotra.value!.trim().isNotEmpty)
-                                gotra.value!.trim(),
-                            }.toList()..sort())
-                            .map(
-                              (g) => DropdownMenuItem(
-                                value: g,
-                                child: TranslatedText(
-                                  g,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (v) => gotra.value = v,
-                    hint: const TranslatedText('Select Gotra *'),
-                    isExpanded: true,
                   ),
                   SizedBox(height: 14.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TranslatedText(
-                              'Maternal Gotra',
-                              style: TextStyle(
-                                color: AppColors.indigo,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 5.h),
-                            SearchableDropdownFormField<String>(
-                              key: ValueKey(
-                                'maternal_gotra_${maternalGotra.value}',
-                              ),
-                              initialValue:
-                                  (maternalGotra.value != null &&
-                                      {
-                                        ...kCommunityGotras,
-                                        maternalGotra.value!.trim(),
-                                      }.contains(maternalGotra.value))
-                                  ? maternalGotra.value
-                                  : null,
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(
-                                  Icons.family_restroom_rounded,
-                                  color: AppColors.indigo,
-                                ),
-                                suffixIcon: maternalGotra.value != null
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 16),
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        onPressed: () =>
-                                            maternalGotra.value = null,
-                                      )
-                                    : null,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 10.w,
-                                  vertical: 12.h,
-                                ),
-                              ),
-                              items:
-                                  ({
-                                        ...kCommunityGotras,
-                                        if (maternalGotra.value != null &&
-                                            maternalGotra.value!
-                                                .trim()
-                                                .isNotEmpty)
-                                          maternalGotra.value!.trim(),
-                                      }.toList()..sort())
-                                      .map(
-                                        (g) => DropdownMenuItem(
-                                          value: g,
-                                          child: TranslatedText(
-                                            g,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                              onChanged: (v) => maternalGotra.value = v,
-                              hint: const TranslatedText('Select Gotra'),
-                              isExpanded: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TranslatedText(
-                              'Maternal Surname',
-                              style: TextStyle(
-                                color: AppColors.indigo,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 5.h),
-                            TextField(
-                              controller: maternalSurnameController,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: InputDecoration(
-                                hintText: 'e.g. Sharma',
-                                prefixIcon: Icon(
-                                  Icons.badge_outlined,
-                                  color: AppColors.indigo,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  OptionDropdownField(
+                    label: streetRequired ? 'Street Name *' : 'Street Name',
+                    hint: 'Select Street Name',
+                    options: streetOptions,
+                    controller: streetController,
+                    allowOthers: true,
+                  ),
+                  SizedBox(height: 14.h),
+                  OptionDropdownField(
+                    label: 'Gotra *',
+                    hint: 'Select Gotra *',
+                    options: gotraOptions,
+                    controller: gotraController,
+                    allowOthers: true,
+                    prefixIcon: const Icon(
+                      Icons.account_balance_outlined,
+                      color: AppColors.indigo,
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  OptionDropdownField(
+                    label: 'Maternal Gotra',
+                    hint: 'Select Gotra',
+                    options: gotraOptions,
+                    controller: maternalGotraController,
+                    allowOthers: true,
+                    prefixIcon: const Icon(
+                      Icons.family_restroom_rounded,
+                      color: AppColors.indigo,
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  LabeledTextField(
+                    label: 'Maternal Surname',
+                    tooltip: SurnameTooltips.maternal,
+                    controller: maternalSurnameController,
+                    hintText: 'e.g. Sharma',
                   ),
                   SizedBox(height: 14.h),
                   TranslatedText(
@@ -723,41 +653,22 @@ class RegisterScreen extends HookConsumerWidget {
                         vertical: 12.h,
                       ),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'No',
-                        child: TranslatedText('No'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Yes',
-                        child: TranslatedText('Yes'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Anshik',
-                        child: TranslatedText('Anshik'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Don\'t Know',
-                        child: TranslatedText('Don\'t Know'),
-                      ),
+                    items: [
+                      for (final entry in kManglikOptions.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: TranslatedText(entry.value),
+                        ),
                     ],
                     onChanged: (v) => manglik.value = v,
                     hint: const TranslatedText('Select Manglik Status'),
                   ),
                   SizedBox(height: 14.h),
-                  TranslatedText(
-                    'Address *',
-                    style: TextStyle(
-                      color: AppColors.indigo,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: 5.h),
+                  const FieldLabel('Current Address *'),
                   TextField(
                     controller: addressController,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       hintText: 'e.g. 123 Main St',
                       prefixIcon: Icon(
                         Icons.location_on_outlined,
@@ -765,7 +676,38 @@ class RegisterScreen extends HookConsumerWidget {
                       ),
                     ),
                   ),
-
+                  SizedBox(height: 14.h),
+                  const FieldLabel(
+                    'Permanent Address *',
+                    tooltip:
+                        'Not your native village address, but your family residing address.',
+                  ),
+                  CheckboxListTile(
+                    value: sameAsCurrentAddress.value,
+                    onChanged: (v) => sameAsCurrentAddress.value = v ?? false,
+                    title: TranslatedText(
+                      'Same as Current Address',
+                      style: TextStyle(fontSize: 13.sp),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 0,
+                    visualDensity: VisualDensity.compact,
+                    dense: true,
+                    activeColor: AppColors.orange,
+                  ),
+                  if (!sameAsCurrentAddress.value)
+                    TextField(
+                      controller: permanentAddressController,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText: 'Family residing address',
+                        prefixIcon: Icon(
+                          Icons.home_outlined,
+                          color: AppColors.indigo,
+                        ),
+                      ),
+                    ),
                   SizedBox(height: 14.h),
                   TranslatedText(
                     'Bio *',
@@ -886,6 +828,33 @@ class RegisterScreen extends HookConsumerWidget {
                       hintText: 'e.g. B.Tech in Computer Science',
                     ),
                   ),
+                  SizedBox(height: 14.h),
+                  LabeledTextField(
+                    label: 'Institution Name (College / School)',
+                    controller: institutionController,
+                    hintText: 'e.g. Gujarat University',
+                  ),
+                  CheckboxListTile(
+                    value: isPursuingEducation.value,
+                    onChanged: (v) => isPursuingEducation.value = v ?? false,
+                    title: TranslatedText(
+                      'Pursuing Education',
+                      style: TextStyle(fontSize: 13.sp),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 0,
+                    visualDensity: VisualDensity.compact,
+                    dense: true,
+                    activeColor: AppColors.orange,
+                  ),
+                  SizedBox(height: 14.h),
+                  LabeledTextField(
+                    label: 'Personal Achievements',
+                    controller: achievementsController,
+                    maxLines: 3,
+                    hintText: 'Awards, honours, community work...',
+                  ),
 
                   SizedBox(height: 24.h),
                   TranslatedText(
@@ -942,6 +911,12 @@ class RegisterScreen extends HookConsumerWidget {
                       : ElevatedButton(
                           onPressed: () async {
                             final firstName = firstNameController.text.trim();
+                            if (maritalStatus == null) {
+                              AppMessenger.showError(
+                                'Please select your Marital Status.',
+                              );
+                              return;
+                            }
                             if (firstName.isEmpty) {
                               AppMessenger.showError(
                                 'Oops! First Name is required.',
@@ -981,6 +956,15 @@ class RegisterScreen extends HookConsumerWidget {
                             if (!nameRegex.hasMatch(lastName)) {
                               AppMessenger.showError(
                                 'Last Name contains invalid characters.',
+                              );
+                              return;
+                            }
+
+                            final middleName = middleNameController.text.trim();
+                            if (middleName.isNotEmpty &&
+                                !nameRegex.hasMatch(middleName)) {
+                              AppMessenger.showError(
+                                'Middle Name contains invalid characters.',
                               );
                               return;
                             }
@@ -1104,8 +1088,17 @@ class RegisterScreen extends HookConsumerWidget {
                               return;
                             }
 
-                            if (gotra.value == null ||
-                                gotra.value!.trim().isEmpty) {
+                            final street = streetController.text.trim();
+                            if (isStreetNameRequired(village) &&
+                                street.isEmpty) {
+                              AppMessenger.showError(
+                                'Street Name is required for Ghanera.',
+                              );
+                              return;
+                            }
+
+                            final gotra = gotraController.text.trim();
+                            if (gotra.isEmpty) {
                               AppMessenger.showError('Gotra is required.');
                               return;
                             }
@@ -1118,6 +1111,22 @@ class RegisterScreen extends HookConsumerWidget {
                             if (address.length < 5) {
                               AppMessenger.showError(
                                 'Please provide a more complete address.',
+                              );
+                              return;
+                            }
+
+                            final permanentAddress = sameAsCurrentAddress.value
+                                ? address
+                                : permanentAddressController.text.trim();
+                            if (permanentAddress.isEmpty) {
+                              AppMessenger.showError(
+                                'Permanent Address is required.',
+                              );
+                              return;
+                            }
+                            if (permanentAddress.length < 5) {
+                              AppMessenger.showError(
+                                'Please provide a more complete permanent address.',
                               );
                               return;
                             }
@@ -1180,7 +1189,21 @@ class RegisterScreen extends HookConsumerWidget {
                                   .read(profileControllerProvider.notifier)
                                   .updateCoreProfile({
                                     'title': title.value,
-                                    'fullName': '$firstName $lastName'.trim(),
+                                    'fullName': [
+                                      firstName,
+                                      if (middleName.isNotEmpty) middleName,
+                                      lastName,
+                                    ].join(' '),
+                                    'middleName': middleName,
+                                    'aliasName': aliasController.text.trim(),
+                                    'maritalStatus': maritalStatus,
+                                    'differentSurname':
+                                        showsDifferentSurname(
+                                          gender.value,
+                                          maritalStatus,
+                                        )
+                                        ? differentSurnameController.text.trim()
+                                        : '',
                                     'email': email,
                                     'surname': lastName,
                                     'dob': dobString,
@@ -1188,7 +1211,8 @@ class RegisterScreen extends HookConsumerWidget {
                                     'state': state,
                                     'city': city,
                                     'nativeVillage': village,
-                                    'gotra': gotra.value,
+                                    'streetName': street,
+                                    'gotra': gotra,
                                     'mobileNumber': cleanPhone,
                                     'timeOfBirth': timeOfBirth.isNotEmpty
                                         ? timeOfBirth
@@ -1196,18 +1220,25 @@ class RegisterScreen extends HookConsumerWidget {
                                     'disability': disabilityController.text
                                         .trim(),
                                     'maternalGotra':
-                                        (maternalGotra.value != null &&
-                                            maternalGotra.value!
-                                                .trim()
-                                                .isNotEmpty)
-                                        ? maternalGotra.value!.trim()
+                                        maternalGotraController.text
+                                            .trim()
+                                            .isNotEmpty
+                                        ? maternalGotraController.text.trim()
                                         : null,
                                     'maternalSurname': maternalSurnameController
                                         .text
                                         .trim(),
                                     'manglik': manglik.value,
                                     'address': address,
+                                    'permanentAddress': permanentAddress,
                                     'bio': bio,
+                                    'personalAchievements':
+                                        achievementsController.text.trim(),
+                                    'institutionName': institutionController
+                                        .text
+                                        .trim(),
+                                    'isPursuingEducation':
+                                        isPursuingEducation.value,
                                     'height': ftStr.isNotEmpty
                                         ? '$ftStr ft ${inStr.isNotEmpty ? inStr : "0"} in'
                                         : null,
@@ -1503,6 +1534,64 @@ class _StateAndCitySelector extends HookConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MaritalStatusStep extends StatelessWidget {
+  final ValueChanged<String> onSelected;
+  final VoidCallback onBack;
+
+  const _MaritalStatusStep({required this.onSelected, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.cream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CustomBackButton(onPressed: onBack),
+              ),
+              SizedBox(height: 24.h),
+              TranslatedText(
+                'What is your marital status?',
+                style: Theme.of(
+                  context,
+                ).textTheme.displaySmall?.copyWith(color: AppColors.indigo),
+              ),
+              SizedBox(height: 6.h),
+              TranslatedText(
+                'Select one to start your registration.',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
+              ),
+              SizedBox(height: 20.h),
+              for (final status in kMaritalStatuses)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 12.h),
+                  child: OutlinedButton(
+                    onPressed: () => onSelected(status),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.indigo,
+                      side: const BorderSide(color: AppColors.border),
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: TranslatedText(status),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
