@@ -280,8 +280,10 @@ class SearchScreen extends HookConsumerWidget {
                 enabled: canRefresh,
                 onRefresh: () async {
                   if (!isMembershipApproved) {
-                    await ref.refresh(myCommunitiesControllerProvider.future);
-                    await ref.refresh(currentUserMembershipStatusProvider.future);
+                    ref.invalidate(myCommunitiesControllerProvider);
+                    ref.invalidate(currentUserMembershipStatusProvider);
+                    await ref.read(myCommunitiesControllerProvider.future);
+                    await ref.read(currentUserMembershipStatusProvider.future);
                   }
                   await ref.read(searchControllerProvider.notifier).refresh();
                 },

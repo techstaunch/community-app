@@ -12,7 +12,6 @@ import 'package:community_connect/src/common_widgets/app_avatar.dart';
 import '../../profile/data/profile_provider.dart';
 import '../../profile/data/profile_models.dart';
 import '../../community/data/community_provider.dart';
-import '../../community/data/community_models.dart';
 import '../data/home_provider.dart';
 import '../data/home_content_provider.dart';
 
@@ -195,8 +194,9 @@ class HomeScreen extends HookConsumerWidget {
                             skipLoadingOnReload: true,
                             skipLoadingOnRefresh: true,
                             data: (members) {
-                              if (members.isEmpty)
+                              if (members.isEmpty) {
                                 return const SizedBox.shrink();
+                              }
                               return _AnimatedEntrance(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

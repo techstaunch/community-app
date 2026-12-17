@@ -700,7 +700,7 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
         children: [
           Expanded(
             child: DropdownButtonFormField<String>(
-              value: controllers['heightFeet']!.text.isNotEmpty && ['2', '3', '4', '5', '6', '7', '8', '9'].contains(controllers['heightFeet']!.text.trim()) ? controllers['heightFeet']!.text.trim() : null,
+              initialValue: controllers['heightFeet']!.text.isNotEmpty && ['2', '3', '4', '5', '6', '7', '8', '9'].contains(controllers['heightFeet']!.text.trim()) ? controllers['heightFeet']!.text.trim() : null,
               items: ['2', '3', '4', '5', '6', '7', '8', '9'].map((ft) {
                 return DropdownMenuItem(
                   value: ft,
@@ -729,7 +729,7 @@ class FamilyMemberAdditionalFields extends HookConsumerWidget {
           SizedBox(width: 8.w),
           Expanded(
             child: DropdownButtonFormField<String>(
-              value: controllers['heightInches']!.text.isNotEmpty &&
+              initialValue: controllers['heightInches']!.text.isNotEmpty &&
                       List.generate(12, (i) => i.toString())
                           .contains(controllers['heightInches']!.text.trim())
                   ? controllers['heightInches']!.text.trim()
