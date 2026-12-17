@@ -13,6 +13,8 @@ import '../../community/data/community_provider.dart';
 import '../data/search_provider.dart';
 import '../../profile/data/profile_provider.dart';
 import '../../profile/data/profile_models.dart';
+import '../../profile/data/profile_options.dart';
+import '../../../common_widgets/profile_form_fields.dart';
 
 class SearchScreen extends HookConsumerWidget {
   final int initialTab;
@@ -776,7 +778,7 @@ class SearchScreen extends HookConsumerWidget {
               if (businessCategory.value != null) businessCategory.value!,
             }.toList()..sort();
             final gotraList = {
-              ...kCommunityGotras,
+              ...ref.watch(gotraListProvider).value ?? kCommunityGotras,
               if (selectedGotra.value != null &&
                   selectedGotra.value!.isNotEmpty)
                 selectedGotra.value!,
@@ -958,6 +960,9 @@ class SearchScreen extends HookConsumerWidget {
                               controller: surnameController,
                               decoration: const InputDecoration(
                                 labelText: 'Surname',
+                                suffixIcon: InfoTooltip(
+                                  SurnameTooltips.surname,
+                                ),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),

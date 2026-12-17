@@ -13,6 +13,7 @@ import '../../../theme/app_theme.dart';
 import '../../../common_widgets/app_refresh_indicator.dart';
 import '../../../common_widgets/custom_buttons.dart';
 import 'package:community_connect/src/common_widgets/translated_text.dart';
+import 'package:community_connect/src/common_widgets/profile_form_fields.dart';
 import '../data/profile_provider.dart';
 import '../data/profile_models.dart';
 import '../../exports/data/export_provider.dart';
@@ -525,7 +526,8 @@ class MyProfileScreen extends HookConsumerWidget {
                                   ),
                                 ),
 
-                                SizedBox(height: 20.h),
+                                const PhotoGuideline(),
+                                SizedBox(height: 14.h),
 
                                 // Tabs and Content wrapped in HookBuilder
                                 HookBuilder(
@@ -650,6 +652,16 @@ class MyProfileScreen extends HookConsumerWidget {
           child: Column(
             children: [
               _buildDetailRow('Date of Birth', _formatDate(core?.dob)),
+              for (final row in [
+                ('Middle Name', core?.middleName),
+                ('Alias / Pet Name', core?.aliasName),
+                ('Marital Status', core?.maritalStatus),
+                ('Different Surname', core?.differentSurname),
+              ])
+                if (row.$2?.trim().isNotEmpty ?? false) ...[
+                  Divider(color: AppColors.border, height: 24.h),
+                  _buildDetailRow(row.$1, row.$2!),
+                ],
               if (core?.timeOfBirth != null &&
                   core!.timeOfBirth!.isNotEmpty) ...[
                 Divider(color: AppColors.border, height: 24.h),
@@ -698,7 +710,21 @@ class MyProfileScreen extends HookConsumerWidget {
               Divider(color: AppColors.border, height: 24.h),
               _buildDetailRow('Education', core?.education ?? 'Not set'),
               Divider(color: AppColors.border, height: 24.h),
-              _buildDetailRow('Address', core?.address ?? 'Not set'),
+              _buildDetailRow('Current Address', core?.address ?? 'Not set'),
+              for (final row in [
+                ('Permanent Address', core?.permanentAddress),
+                ('Street Name', core?.streetName),
+                ('Institution', core?.institutionName),
+                (
+                  'Pursuing Education',
+                  core?.isPursuingEducation == true ? 'Yes' : null,
+                ),
+                ('Achievements', core?.personalAchievements),
+              ])
+                if (row.$2?.trim().isNotEmpty ?? false) ...[
+                  Divider(color: AppColors.border, height: 24.h),
+                  _buildDetailRow(row.$1, row.$2!),
+                ],
             ],
           ),
         ),

@@ -14,6 +14,7 @@ import '../../profile/data/profile_models.dart';
 import '../../community/data/community_provider.dart';
 import '../../community/data/community_models.dart';
 import '../data/home_provider.dart';
+import '../data/home_content_provider.dart';
 
 class HomeScreen extends HookConsumerWidget {
   const HomeScreen({super.key});
@@ -176,6 +177,7 @@ class HomeScreen extends HookConsumerWidget {
                         .refresh(),
                     ref.refresh(myCommunitiesControllerProvider.future),
                     ref.refresh(recentMembersProvider.future),
+                    ref.refresh(homeContentProvider.future),
                   ]);
                 },
                 child: SingleChildScrollView(
@@ -366,6 +368,7 @@ class HomeScreen extends HookConsumerWidget {
                         loading: () => const SizedBox.shrink(),
                         error: (_, _) => const SizedBox.shrink(),
                       ),
+                      const _HomeContentSections(),
                     ],
                   ),
                 ),
@@ -558,6 +561,54 @@ class HomeScreen extends HookConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeContentSections extends ConsumerWidget {
+  const _HomeContentSections();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final content = ref.watch(homeContentProvider).value;
+    if (content == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final section in [
+          ('About Us', content.aboutUs),
+          ('Village History', content.villageHistory),
+        ])
+          if (section.$2.isNotEmpty) ...[
+            TranslatedText(
+              section.$1,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.indigo,
+              ),
+            ),
+            SizedBox(height: 10.h),
+            Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: LinkifiedText(
+                text: section.$2,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: AppColors.textMid,
+                  height: 1.4,
+                ),
+              ),
+            ),
+            SizedBox(height: 20.h),
+          ],
+      ],
     );
   }
 }

@@ -1016,9 +1016,23 @@ class ProfileViewScreen extends HookConsumerWidget {
               if (profile.profile?.education != null &&
                   profile.profile!.education!.isNotEmpty)
                 _buildInfoRow('Education', profile.profile!.education!),
-              if (profile.profile?.address != null &&
-                  profile.profile!.address!.isNotEmpty)
-                _buildInfoRow('Address', profile.profile!.address!),
+              for (final row in [
+                ('Current Address', profile.profile?.address),
+                ('Permanent Address', profile.profile?.permanentAddress),
+                ('Street Name', profile.profile?.streetName),
+                ('Middle Name', profile.profile?.middleName),
+                ('Alias / Pet Name', profile.profile?.aliasName),
+                ('Marital Status', profile.profile?.maritalStatus),
+                ('Different Surname', profile.profile?.differentSurname),
+                ('Institution', profile.profile?.institutionName),
+                (
+                  'Pursuing Education',
+                  profile.profile?.isPursuingEducation == true ? 'Yes' : null,
+                ),
+                ('Achievements', profile.profile?.personalAchievements),
+              ])
+                if (row.$2?.trim().isNotEmpty ?? false)
+                  _buildInfoRow(row.$1, row.$2!),
             ],
           ),
         ),

@@ -33,7 +33,7 @@ final class FamilyControllerProvider
   FamilyController create() => FamilyController();
 }
 
-String _$familyControllerHash() => r'896a2a7785f835fec4dcdc7e9f6375a3feee9885';
+String _$familyControllerHash() => r'a4d653a98dda7f21d3c6c8c62531c7c633353cc3';
 
 abstract class _$FamilyController extends $AsyncNotifier<FamilyTreeNode?> {
   FutureOr<FamilyTreeNode?> build();

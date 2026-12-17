@@ -8,6 +8,7 @@ import '../../../../theme/app_theme.dart';
 import '../../../../utils/app_messenger.dart';
 import '../../../../common_widgets/custom_buttons.dart';
 import '../../../../common_widgets/custom_inputs.dart';
+import '../../../../common_widgets/profile_form_fields.dart';
 import '../../../../common_widgets/translated_text.dart';
 import '../../../../common_widgets/app_avatar.dart';
 import 'package:community_connect/src/features/profile/data/profile_provider.dart';
@@ -95,6 +96,10 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
       () => createFamilyMemberAdditionalControllers(
         initialValues: {
           'photoUrl': core?.profilePhotoUrl ?? node.photoUrl,
+          'middleName': core?.middleName ?? node.middleName,
+          'aliasName': core?.aliasName ?? node.aliasName,
+          'maritalStatus': core?.maritalStatus ?? node.maritalStatus,
+          'differentSurname': core?.differentSurname ?? node.differentSurname,
           'state': core?.state ?? node.state,
           'city': core?.city ?? node.city,
           'nativeVillage': core?.nativeVillage ?? node.nativeVillage,
@@ -178,6 +183,9 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
       initialParsedDob = AppDateFormatter.tryParseDate(node.dob);
     }
     final selectedDob = useState<DateTime?>(initialParsedDob);
+    final selectedDateOfDeath = useState<DateTime?>(
+      AppDateFormatter.tryParseDate(node.dateOfDeath),
+    );
 
     final initialGender =
         (node.gender != null && node.gender!.toLowerCase() == 'female')
@@ -446,6 +454,7 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                   ],
                 ),
               ),
+              const PhotoGuideline(),
               SizedBox(height: 20.h),
 
               // Field 0: Title
@@ -784,6 +793,15 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                   ],
                 ),
               ),
+              if (isDeceased.value) ...[
+                SizedBox(height: 16.h),
+                CustomDatePickerField(
+                  label: 'Date of Death (Optional)',
+                  selectedDate: selectedDateOfDeath.value,
+                  onDateSelected: (date) => selectedDateOfDeath.value = date,
+                  lastDate: DateTime.now(),
+                ),
+              ],
               SizedBox(height: 24.h),
 
               TextButton.icon(
@@ -810,6 +828,7 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                       '${linkedProfile?.id ?? node.id}-${core?.state}-${core?.city}',
                     ),
                     controllers: additionalControllers,
+                    gender: gender.value,
                   ),
 
               // Save Changes Button
@@ -854,6 +873,18 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                                 !RegExp(r'^[6-9]\d{9}$').hasMatch(mobile))) {
                           AppMessenger.showInfo(
                             'Please enter a valid 10-digit mobile number or leave it blank.',
+                          );
+                          return;
+                        }
+
+                        if (isDeceased.value &&
+                            selectedDob.value != null &&
+                            selectedDateOfDeath.value != null &&
+                            selectedDateOfDeath.value!.isBefore(
+                              selectedDob.value!,
+                            )) {
+                          AppMessenger.showInfo(
+                            'Date of Death cannot be before Date of Birth.',
                           );
                           return;
                         }
@@ -915,6 +946,13 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                           'relationshipType': newRel,
                           'isDeceased': isDeceased.value,
                           'isMinor': isMinor,
+                          'dateOfDeath':
+                              isDeceased.value &&
+                                  selectedDateOfDeath.value != null
+                              ? AppDateFormatter.toApiDate(
+                                  selectedDateOfDeath.value!,
+                                )
+                              : null,
                           'dob': selectedDob.value == null
                               ? null
                               : AppDateFormatter.toApiDate(selectedDob.value!),
