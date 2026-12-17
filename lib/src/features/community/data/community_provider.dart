@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/notifications/local_notification_service.dart';
 import 'community_repository.dart';
 import 'community_models.dart';
+import '../../profile/data/profile_provider.dart';
 
 part 'community_provider.g.dart';
 
@@ -106,6 +107,15 @@ final hasUnreadNotificationsProvider = Provider<bool>((ref) {
 
 @riverpod
 Future<String> currentUserMembershipStatus(Ref ref) async {
+  // The profile's own approval wins: a user approved by the admin may have no
+  // entry in the community memberships list.
+  try {
+    final profile = await ref.watch(profileControllerProvider.future);
+    if (profile?.isApproved == true ||
+        profile?.membershipStatus?.toLowerCase() == 'approved') {
+      return 'Approved';
+    }
+  } catch (_) {}
   try {
     final communities = await ref.watch(myCommunitiesControllerProvider.future);
     if (communities.isEmpty) {

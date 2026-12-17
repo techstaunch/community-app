@@ -861,6 +861,20 @@ class EditFamilyMemberSheet extends HookConsumerWidget {
                           );
                           return;
                         }
+                        if (gender.value == 'Female' &&
+                            additionalControllers['maritalStatus']?.text
+                                    .trim() ==
+                                'Married' &&
+                            (additionalControllers['differentSurname']?.text
+                                    .trim()
+                                    .isEmpty ??
+                                true)) {
+                          showAdditionalDetails.value = true;
+                          AppMessenger.showInfo(
+                            'Different Surname is required for married women. Please fill it in under Additional Profile Details.',
+                          );
+                          return;
+                        }
 
                         final mobile = normalizeFamilyMemberMobile(
                           mobileController.text,
